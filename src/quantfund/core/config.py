@@ -1,0 +1,73 @@
+"""Typed configuration (pydantic) loaded from YAML. The config hash is stamped on every decision."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, Field
+
+from quantfund.core.hashing import stable_hash
+from quantfund.risk.limits import RiskLimits
+
+
+class DataConfig(BaseModel):
+    source: Literal["synthetic", "csv", "yfinance"] = "synthetic"
+    symbols: list[str] = []
+    start: str = "2012-01-01"
+    end: str = "2023-12-31"
+    csv_dir: str | None = None
+    synthetic_seed: int = 7
+    synthetic_assets: int = 40
+    benchmark: str = "BENCH"
+
+
+class CostConfig(BaseModel):
+    commission_bps: float = 1.0
+    half_spread_bps: float = 2.0
+    impact_eta: float = 0.2
+
+
+class OverlayConfig(BaseModel):
+    risk_appetite: bool = True
+    dd_tol: float = -0.15
+    min_risk: float = 0.25
+    max_risk: float = 1.0
+    shape: Literal["aggressive", "conservative", "linear"] = "conservative"
+    vol_target: float | None = None
+    drawdown_ladder: bool = True
+
+
+class ConstructionModel(BaseModel):
+    mode: Literal["long_only_topk", "long_short_quantile", "score_weighted"] = "long_short_quantile"
+    top_k: int | None = None
+    quantile: float = 0.2
+    allocator: str = "inverse_vol"
+    gross: float = 1.0
+    rebalance: Literal["daily", "weekly", "monthly"] = "monthly"
+    max_weight: float = 0.10
+    net_min: float = -1.0
+    net_max: float = 1.0
+
+
+class FundConfig(BaseModel):
+    name: str = "quantfund"
+    version: str = "v1"
+    strategy: str = "momentum_12_1"
+    params: dict = Field(default_factory=dict)
+    data: DataConfig = Field(default_factory=DataConfig)
+    construction: ConstructionModel = Field(default_factory=ConstructionModel)
+    costs: CostConfig = Field(default_factory=CostConfig)
+    overlay: OverlayConfig = Field(default_factory=OverlayConfig)
+    limits: RiskLimits = Field(default_factory=RiskLimits)
+    initial_capital: float = 1_000_000.0
+    state_dir: str = "state"
+    ledger_path: str = "research/ledger.jsonl"
+
+    @classmethod
+    def load(cls, path: str | Path) -> FundConfig:
+        return cls.model_validate(yaml.safe_load(Path(path).read_text()) or {})
+
+    def config_hash(self) -> str:
+        return stable_hash(self.model_dump())

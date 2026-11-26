@@ -1,0 +1,37 @@
+# 05 — Operations runbook
+
+## Daily schedule (UTC; DST-safe — Hands-On ch18)
+| time (UTC) | job | command |
+|---|---|---|
+| 21:15–23:59 | post-close run | `cd <repo> && uv run quantfund run-daily --config configs/live.yaml` |
+| next session open | fills arrive → journal + reconcile | (broker adapter; paper broker does this inline) |
+| hourly | watchdog: alert if no `decisions.jsonl` entry for the last session by 00:30 UTC | external (separate host) |
+
+Never put `--force` in a scheduled command. Run from repo root (relative paths).
+
+## Kill switch
+| level | effect | who resets |
+|---|---|---|
+| PAUSE_SIGNALS | no new targets; existing orders may complete | PM |
+| CANCEL_ORDERS | cancel all working orders, keep positions | PM + Risk |
+| FLATTEN | only position-reducing orders allowed; runner generates flatten orders | Risk + CIO |
+| SHUTDOWN | runner exits before preflight | CIO |
+
+```bash
+uv run quantfund kill --level FLATTEN --reason "..."     # trip (latched, persisted)
+uv run quantfund kill-reset --operator jon --reason "..."  # reset (audited)
+uv run quantfund status                                   # state, last decision, latch
+```
+
+## Drawdown ladder (defaults; calibrate to strategy vol)
+−5% WATCH · −10% REDUCE gross ×0.5 · −15% NO_NEW_RISK · −20% HALT/FLATTEN. Mechanical rules can lock in losses (ML4T ch19 "drawdown-rule paradox"): a human reviews every REDUCE+ event within one session, with context (VIX, cross-asset confirmation).
+
+## Incident response (ML4T ch26)
+1. Acknowledge alert. 2. Secure: trip kill switch at the needed level. 3. Classify: **technical** (same inputs → different outputs: fix the bug) vs **statistical** (market changed / overfit: retrain/redesign/retire) vs **market** event. 4. Resume only when components healthy, data validated, root cause known; restart at reduced size or in shadow. 5. Overrides are logged (who/when/why), time-limited, reviewed.
+
+## Going live with a real broker (extension checklist)
+* Implement `Broker` for IB (`ib_async`): IB Gateway (headless), ports 4001 live / 4002 paper, unique clientId per process, `nextValidId`, heartbeat via `reqCurrentTime`, reconnect with exponential backoff, re-subscribe, and **reconcile open orders, executions, positions and account before resuming**.
+* Persist `client_order_id` before submit; on restart query broker before retry.
+* Regulatory: PDT rule ($25k), locate/borrow before short sale, SSR/uptick, MiFID II Art. 17 if applicable.
+* Secrets in `.env` (gitignored; `.env.example` committed). Read-only deploy key on the server. Exact pins (`uv.lock`).
+* Before real capital: second data source cross-check, download retries, independent watchdog, a human reading logs.

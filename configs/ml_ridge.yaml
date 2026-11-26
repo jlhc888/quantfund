@@ -1,0 +1,35 @@
+# Cross-sectional 12-1 momentum, dollar-neutral long/short, monthly rebalance.
+# Mechanism: risk compensation + slow information diffusion (01_first_principles §2).
+name: quantfund-ml-ridge
+version: v1
+strategy: ml_ridge
+params: {label_horizon: 21, train_min: 504, test_size: 126}
+data:
+  source: synthetic          # swap to csv / yfinance in production (SPEC-01 §01.6)
+  start: "2012-01-01"
+  end: "2023-12-29"
+  synthetic_assets: 40
+  synthetic_seed: 7
+construction:
+  mode: long_short_quantile
+  quantile: 0.2
+  allocator: inverse_vol
+  gross: 1.0
+  rebalance: monthly
+  max_weight: 0.10
+costs: {commission_bps: 1.0, half_spread_bps: 2.0, impact_eta: 0.2}
+overlay:
+  risk_appetite: true        # Bernut drawdown oscillator
+  dd_tol: -0.15
+  min_risk: 0.25
+  max_risk: 1.0
+  shape: conservative
+  drawdown_ladder: true
+limits:
+  max_weight: 0.12
+  max_gross: 1.2
+  net_min: -0.10
+  net_max: 0.10
+  max_order_notional_pct: 0.15
+state_dir: state/ml_ridge
+ledger_path: research/ledger.jsonl
