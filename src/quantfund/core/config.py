@@ -51,6 +51,14 @@ class ConstructionModel(BaseModel):
     net_max: float = 1.0
 
 
+class ResearchConfig(BaseModel):
+    """SPEC-11: research runs see only the development window; the holdout is reserved for the lock."""
+
+    dev_end: str | None = None  # last date research may look at (None = whole sample, exploratory)
+    prereg: str | None = None  # path to a Prereg YAML; its hash is stamped on every trial
+    lifecycle_dir: str = "research/lifecycle"
+
+
 class FundConfig(BaseModel):
     name: str = "quantfund"
     version: str = "v1"
@@ -64,6 +72,7 @@ class FundConfig(BaseModel):
     initial_capital: float = 1_000_000.0
     state_dir: str = "state"
     ledger_path: str = "research/ledger.jsonl"
+    research: ResearchConfig = Field(default_factory=ResearchConfig)
 
     @classmethod
     def load(cls, path: str | Path) -> FundConfig:

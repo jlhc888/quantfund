@@ -33,77 +33,183 @@ def data(config: str = typer.Option(None, help="YAML config"), store: str = "dat
     con.print(f"stored prices v={v} in {store}/")
 
 
+def _dev_view(cfg, panel):
+    """Research sees the development window only (SPEC-11); the holdout stays untouched until the lock."""
+    return panel.between(end=cfg.research.dev_end) if cfg.research.dev_end else panel
+
+
+def _prereg(cfg):
+    from quantfund.research.lifecycle import Prereg
+
+    return Prereg.load(cfg.research.prereg) if cfg.research.prereg else None
+
+
 @app.command()
 def research(config: str = typer.Option(None), horizon: int = 21,
-             strategies: str = "momentum_12_1,low_vol,short_reversal,regime_relative"):
-    """Univariate signal triage (gate G1): IC, ICIR, HAC t, sign consistency, decay, BH-FDR."""
+             strategies: str = "momentum_12_1,low_vol,short_reversal,regime_relative",
+             n_controls: int = 30):
+    """Signal triage (gate G1, SPEC-11 §11.2): IC vs a random-control null, naive vs HAC t, decay tripwires,
+    uniqueness against the other candidates, BH-FDR."""
     import numpy as np
     from scipy import stats
 
     from quantfund.labels import forward_open_returns
     from quantfund.pipeline import load_panel
     from quantfund.research import ic as icm
-    from quantfund.research.cv import PurgedWalkForward, WalkForwardConfig
     from quantfund.research.stats import benjamini_hochberg
     from quantfund.signals import get_strategy
 
     cfg = _cfg(config)
-    panel = load_panel(cfg)
-    fwd = forward_open_returns(panel.field("open", adjusted=True), horizon)
-    cv = PurgedWalkForward(WalkForwardConfig(train_min=252, test_size=252, label_horizon=horizon))
+    panel = _dev_view(cfg, load_panel(cfg))
+    opn = panel.field("open", adjusted=True)
+    fwd = forward_open_returns(opn, horizon)
+    names = strategies.split(",")
+    scores = {n: get_strategy(n)(panel, {"benchmark": cfg.data.benchmark}) for n in names}
     rows, pvals = [], []
-    for name in strategies.split(","):
-        s = get_strategy(name)(panel, {"benchmark": cfg.data.benchmark})
-        ic = icm.ic_series(s, fwd)
-        summ = icm.ic_summary(ic, horizon)
-        folds = [te for _, te in cv.split(len(ic))]
-        fs = icm.fold_ic_stats(ic, folds)
-        dec = icm.ic_decay(s, panel.field("open", adjusted=True), (1, 5, 21, 63))
-        p = 2 * (1 - stats.norm.cdf(abs(summ["t_hac"]))) if np.isfinite(summ["t_hac"]) else 1.0
-        pvals.append(p)
-        rows.append((name, summ, fs["sign_consistency"], dec, p))
+    for name, s in scores.items():
+        summ = icm.ic_summary(icm.ic_series(s, fwd), horizon)
+        tri = icm.ic_triage(s, fwd, horizon=horizon, n_controls=n_controls)
+        dec = icm.ic_decay(s, opn, (1, 5, 21, 63))
+        flags = icm.ic_tripwires(dec, summ["mean"])
+        others = {k: v for k, v in scores.items() if k != name}
+        uniq = float(icm.factor_uniqueness(s, others).max()) if others else 0.0
+        pvals.append(2 * (1 - stats.norm.cdf(abs(summ["t_hac"]))) if np.isfinite(summ["t_hac"]) else 1.0)
+        rows.append((name, summ, tri, dec, flags, uniq))
     rej = benjamini_hochberg(pvals, 0.10)
-    t = Table(title=f"Signal triage (h={horizon} sessions, next-open convention)")
-    for c in ["strategy", "mean IC", "ICIR", "t(HAC)", "sign cons.", "IC@1/5/21/63", "BH q=.10"]:
+    t = Table(title=f"Signal triage (h={horizon}, next-open, dev window ≤ {cfg.research.dev_end or 'ALL'})")
+    for c in ["strategy", "mean IC", "t naive/HAC", "null p95", "verdict", "max corr", "IC@1/5/21/63", "flags", "G1"]:
         t.add_column(c)
-    for (name, s, sc, dec, p), r in zip(rows, rej):
-        t.add_row(name, f"{s['mean']:.4f}", f"{s['icir']:.3f}", f"{s['t_hac']:.2f}", f"{sc:.0%}",
-                  " / ".join(f"{x:.3f}" for x in dec.values), "PASS" if r and s["mean"] > 0 else "fail")
+    for (name, s, tri, dec, flags, uniq), r in zip(rows, rej, strict=True):
+        g1 = tri["verdict"] == "ALIVE" and bool(r) and uniq < 0.7 and not any(f.severity == "ERROR" for f in flags)
+        t.add_row(name, f"{s['mean']:.4f}", f"{s['t_naive']:.1f}/{s['t_hac']:.1f}", f"{tri['null_ic_p95']:.4f}",
+                  tri["verdict"], f"{uniq:.2f}", " / ".join(f"{x:.3f}" for x in dec.values),
+                  ",".join(f.name for f in flags) or "-", "PASS" if g1 else "fail")
     con.print(t)
 
 
 @app.command()
 def backtest(config: str = typer.Option(None), out: str = "reports", family: str = typer.Option(None),
              hypothesis: str = "", no_overlay: bool = False):
-    """Backtest with costs, cost-sensitivity grid, tear sheet, and a ledger record (counts toward DSR)."""
+    """Backtest on the dev window with costs, cost grid and tear sheet; records a trial (with its returns) in the
+    hash-chained ledger, so effective-K deflation, PBO and the Reality Check see every attempt."""
     from quantfund.core.hashing import frame_hash
-    from quantfund.data.store import ParquetStore  # noqa: F401
     from quantfund.pipeline import backtest as bt
     from quantfund.pipeline import compute_targets, load_panel
     from quantfund.research.ledger import Ledger, Trial
     from quantfund.research.report import tearsheet
 
     cfg = _cfg(config)
-    panel = load_panel(cfg)
+    full = load_panel(cfg)
+    data_hash = frame_hash(full.frame[["date", "symbol", "close"]])
+    panel = _dev_view(cfg, full)
     targets = compute_targets(panel, cfg)
     res = bt(panel, cfg, targets, use_overlay=not no_overlay)
     grid = {k: bt(panel, cfg, targets, cost_multiplier=k, use_overlay=not no_overlay).returns for k in (0.0, 2.0, 3.0)}
     grid[1.0] = res.returns
     grid = dict(sorted(grid.items()))
     ledger = Ledger(cfg.ledger_path)
-    fam = family or cfg.strategy
+    pre = _prereg(cfg)
+    fam = family or (pre.family if pre else cfg.strategy)
     bench = panel.field("close", adjusted=True)[cfg.data.benchmark] if cfg.data.benchmark in panel.symbols else None
-    n = ledger.n_trials(fam) + 1
-    text = tearsheet(res, bench, grid, n_trials=n, title=f"{cfg.name}: {cfg.strategy}")
+    m = res.summary()
+    trial = Trial(family=fam, hypothesis=hypothesis or (pre.hypothesis if pre else f"{cfg.strategy} default"),
+                  config=cfg.model_dump(), data_hash=data_hash,
+                  metrics={k: m[k] for k in ("sharpe", "cagr", "max_drawdown", "annual_turnover")},
+                  eval_window=(str(res.returns.index[0].date()), str(res.returns.index[-1].date())),
+                  evidence="dev_backtest" if cfg.research.dev_end else "full_sample",  # full sample can never be locked
+                  prereg_hash=pre.hash() if pre else None,
+                  exploratory=bool(pre and not pre.in_grid(cfg.params)))
+    ledger.record(trial, returns=res.returns.iloc[1:])
+    cohort = ledger.cohort_report(fam)  # Reality Check hurdle = cash: zero excess return for a long/short book
+    k_eff = cohort.get("er_k", 1.0) or 1.0
+    text = tearsheet(res, bench, grid, n_trials=max(k_eff, 1.0), title=f"{cfg.name}: {cfg.strategy}")
+    if cohort.get("raw_k", 0) >= 2:
+        text += ("\n\n## Cohort (family '" + fam + "')\n"
+                 f"- trials: raw K {cohort['raw_k']:.0f} · effective K (eigen-entropy) {cohort['er_k']:.2f} · MP K {cohort['mp_k']:.0f}\n"
+                 f"- best trial DSR: {cohort['dsr_er_k']:.3f} (effective K) vs {cohort['dsr_raw_k']:.3f} (raw K)\n"
+                 f"- PBO (CSCV): {cohort.get('pbo_pbo', float('nan')):.3f}  ·  Reality Check p: {cohort['reality_check_p']:.3f}")
     Path(out).mkdir(parents=True, exist_ok=True)
     path = Path(out) / f"{cfg.strategy}_tearsheet.md"
     path.write_text(text)
-    m = res.summary()
-    ledger.record(Trial(family=fam, hypothesis=hypothesis or f"{cfg.strategy} default", config=cfg.model_dump(),
-                        metrics={k: m[k] for k in ("sharpe", "cagr", "max_drawdown", "annual_turnover")},
-                        data_hash=frame_hash(panel.frame[["date", "symbol", "close"]])))
     con.print(text)
-    con.print(f"\n[bold]tear sheet:[/bold] {path}  ·  ledger trials in family '{fam}': {n}")
+    con.print(f"\n[bold]tear sheet:[/bold] {path}  ·  trial {trial.trial_id} · family '{fam}': {ledger.n_trials(fam)} trials")
+
+
+@app.command()
+def lint(paths: list[str] = typer.Argument(None)):
+    """Static look-ahead / leakage linter (SPEC-11 §11.3). Exit code 1 on any ERROR."""
+    from quantfund.devtools.leaklint import leaklint
+
+    found = leaklint(paths or ["src/quantfund"])
+    for f in found:
+        con.print(str(f))
+    errors = [f for f in found if f.severity == "ERROR"]
+    con.print(f"{len(found)} findings, {len(errors)} errors")
+    raise typer.Exit(1 if errors else 0)
+
+
+@app.command()
+def cohort(family: str = typer.Option(...), config: str = typer.Option(None)):
+    """Selection-bias report for a trial family: raw/effective K, DSR, PBO, Reality Check (SPEC-11 §11.4)."""
+    from quantfund.research.ledger import Ledger
+
+    cfg = _cfg(config)
+    rep = Ledger(cfg.ledger_path).cohort_report(family)
+    con.print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in rep.items()})
+
+
+@app.command()
+def lock(config: str = typer.Option(...)):
+    """Lock the preregistered family: candidate set = all non-exploratory dev trials; selects argmax of the
+    prereg metric. One lock per family, ever (SPEC-11 §11.6)."""
+    from quantfund.research.ledger import Ledger
+    from quantfund.research.lifecycle import CandidateSet, Lifecycle
+
+    cfg = _cfg(config)
+    pre = _prereg(cfg)
+    if pre is None:
+        raise typer.BadParameter("config.research.prereg is required to lock")
+    ledger = Ledger(cfg.ledger_path)
+    ids = [t["trial_id"] for t in ledger.trials(pre.family) if not t.get("exploratory")]
+    cs = CandidateSet.create(ledger, ids, pre)
+    lk = Lifecycle(cfg.research.lifecycle_dir, ledger).lock(cs, pre)
+    con.print({"locked": lk.selected_trial, "metric": lk.metric, "values": lk.metric_values, "code_rev": lk.code_rev[:10]})
+
+
+@app.command()
+def holdout(config: str = typer.Option(...)):
+    """Run the locked trial once on the holdout window and judge it ONLY by the preregistered rules."""
+    from quantfund.core.config import FundConfig as FC
+    from quantfund.core.hashing import frame_hash
+    from quantfund.pipeline import backtest as bt
+    from quantfund.pipeline import load_panel
+    from quantfund.research.ledger import Ledger, Trial
+    from quantfund.research.lifecycle import Lifecycle
+
+    cfg = _cfg(config)
+    pre = _prereg(cfg)
+    ledger = Ledger(cfg.ledger_path)
+    lc = Lifecycle(cfg.research.lifecycle_dir, ledger)
+    lk = lc.get_lock(pre.family)
+    locked_cfg = FC.model_validate(ledger.get(lk.selected_trial)["config"])
+    full = load_panel(locked_cfg)
+    data_hash = frame_hash(full.frame[["date", "symbol", "close"]])
+    h0, h1 = (str(d) for d in pre.holdout_window)
+
+    def run(_lock):
+        res = bt(full.between(end=h1), locked_cfg)
+        r = res.returns.loc[h0:h1]
+        from quantfund.backtest.metrics import performance
+
+        m = performance(r)
+        ledger.record(Trial(family=pre.family, hypothesis="HOLDOUT of " + lk.selected_trial,
+                            config=locked_cfg.model_dump(), metrics=m, data_hash=data_hash, evidence="holdout",
+                            eval_window=(h0, h1), prereg_hash=pre.hash(), supersedes=lk.selected_trial), returns=r)
+        return m
+
+    out = lc.run_holdout(pre.family, run, pre, ledger.get(lk.selected_trial)["config_hash"], data_hash)
+    con.print({"passed": out["passed"], "sharpe": round(out["metrics"]["sharpe"], 3),
+               "max_drawdown": round(out["metrics"]["max_drawdown"], 3), "state": lc.state(pre.family).value})
 
 
 @app.command("run-daily")

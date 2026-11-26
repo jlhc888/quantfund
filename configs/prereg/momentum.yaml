@@ -1,0 +1,13 @@
+# Pre-registration (validation protocol G0), written BEFORE any dev result is seen. Its hash is stamped on
+# every trial; changing any field makes earlier trials incomparable and the lock refuses them.
+family: xs_momentum_v1
+hypothesis: Cross-sectional 12-1 momentum earns a positive net Sharpe in liquid names.
+mechanism: Risk compensation plus slow information diffusion; crash risk in sharp reversals is the price.
+intended_factors: [momentum]
+dev_window: [2012-01-01, 2019-12-31]
+holdout_window: [2020-01-01, 2023-12-29]
+primary_metric: dsr
+decision_rules: {min_sharpe: 0.3, max_drawdown: -0.25}
+candidate_grid:
+  lookback: [126, 252]
+  skip: [21]

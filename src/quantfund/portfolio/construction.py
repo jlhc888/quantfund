@@ -78,7 +78,7 @@ def scores_to_weights(scores: pd.DataFrame, returns: pd.DataFrame, cfg: Construc
         win = returns.loc[:t].iloc[-cfg.cov_window :]
         w = pd.Series(0.0, index=scores.columns)
         if cfg.mode == "score_weighted":
-            z = s - s.mean()
+            z = s - s.mean()  # leaklint: allow QL007 one date's cross-section, not a time series
             w[z.index] = z / z.abs().sum() * cfg.gross
         else:
             n = cfg.top_k or max(1, int(round(len(s) * cfg.quantile)))

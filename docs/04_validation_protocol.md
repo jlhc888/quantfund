@@ -15,7 +15,9 @@ Written answers to (ML4T ch6, Bernut ch8 mandate):
 5. Top 3 failure modes and what each would look like in the data.
 6. Data split: dev (train+validation) / holdout dates, fixed now.
 
-## G1 — Univariate signal triage (dev data only) — ML4T ch7
+## G1 — Univariate signal triage (dev data only) — ML4T ch7; extended by SPEC-11 §11.2
+*Implemented in `quantfund research`. G1 also requires: random-control verdict ALIVE; uniqueness (|mean rank corr| with every existing candidate) < 0.7; no ERROR tripwire (IC > 0.10). Naive and HAC t are always shown together.*
+
 Pass all of:
 * mean daily IC > 0 with Newey-West t ≥ 2 **or** BH-FDR survival across the searched set (q = 0.10);
 * sign consistency ≥ 60% of folds;

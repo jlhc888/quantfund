@@ -1,5 +1,11 @@
 # SPEC-11 — Research integrity v2
 
+> **Status:** §11.1–§11.7 and the hash-chained ledger (§11.9) are implemented in Phase 0/1. §11.8 (forecast-evaluation harness) and the rest of §11.9 are deferred.
+> **Findings from implementation:**
+> - Naive vs HAC t on overlapping 21-day labels: momentum 13.5 vs 3.7; short reversal −8.9 vs −3.2.
+> - The non-overlapping random-control null still called short reversal at 21 days NOISE (p = 0.67).
+> - A fifth verdict, INCONCLUSIVE, was added. It covers a signal that beats the null overall but is underpowered in each half, such as momentum at 21 days, which is ALIVE at h = 5.
+
 **Extends SPEC-02 §02.7 and SPEC-03; amends `04_validation_protocol.md` G1/G3/G4.** Fixes defect D1.
 **Sources:**
 - ML4T 3e code: `label_diagnostics.effective_sample_size`, `uncertainty.py`, `cohort_metrics.py`, `research/lifecycle.py`, `registry/specs.py`.
@@ -29,13 +35,13 @@ The fix changes GBM sample weights, so ledger results from before it are not com
 
 ## 11.2 G1 triage extensions (`research/ic.py`, `research/forensics.py`)
 ```python
-def factor_uniqueness(score: pd.DataFrame, library: dict[str, pd.DataFrame]) -> pd.Series       # mean per-date rank corr
+def factor_uniqueness(score: pd.DataFrame, library: dict[str, pd.DataFrame]) -> pd.Series       # |mean per-date rank corr| (mean |ρ| has a noise floor ≈ √(2/π)/√N)
 def capacity_estimate(weights, adv_usd, nav, max_pct_adv=0.05) -> float                          # max NAV before cap binds
 def ic_tripwires(ic_by_h: pd.Series, mean_ic: float) -> list[Flag]
     # IC > 0.10 -> ERROR "ic_implausible"; IC(h_max) >= 0.9·IC(h_min) -> WARN "non_decaying_ic"
 ic_summary(...) -> {..., "t_naive", "t_hac", "hac_inflation": t_naive / t_hac}
 def ic_triage(scores, fwd, *, random_control: bool = True, n_controls: int = 50, seed: int = 0, horizon: int)
-    -> pd.DataFrame   # ic_mean, ic_t, null_ic_mean, null_ic_p95, verdict ∈ {ALIVE, TRAIN_ONLY, REVERSED, NOISE}
+    -> dict   # ic_mean/train/valid, null_ic_p95/p05, p_value, verdict ∈ {ALIVE, REVERSED, TRAIN_ONLY, INCONCLUSIVE, NOISE}
 ```
 - **Random controls** permute scores across symbols *within each date*, which preserves coverage and time structure.
 - For h > 1, IC is evaluated on non-overlapping dates.
@@ -48,7 +54,7 @@ def ic_triage(scores, fwd, *, random_control: bool = True, n_controls: int = 50,
 * **AC-11.2.1** A duplicate of a library factor has uniqueness ≈ 1 and fails.
 * **AC-11.2.2** A leaked feature (forward return + noise) trips `ic_implausible` and `non_decaying_ic`.
 * **AC-11.2.3** On AR(1) IC with ρ = 0.8, `hac_inflation` > 2.
-* **AC-11.2.4** Pure noise gets verdict NOISE in ≥ 95% of seeds.
+* **AC-11.2.4 (revised after implementation)** Pure noise is called ALIVE at most 2 times in 40 seeds. The original wording, "NOISE ≥ 95%", cannot hold: TRAIN_ONLY, REVERSED and INCONCLUSIVE each fire about 5% of the time on noise by construction.
 * **AC-11.2.5** The planted synthetic signal gets ALIVE.
 
 ## 11.3 Static leak linter (`devtools/leaklint.py`, CLI `quantfund lint --leak`, CI step)
@@ -95,7 +101,7 @@ def cohort_report(ledger: Ledger, family: str) -> CohortMetrics           # raw 
   - K identical series → ER K = 1;
   - K independent noise series → ER K within ±10% of K.
 * **AC-11.4.2** PBO:
-  - 200 noise variants → PBO ≈ 0.5 ± 0.1;
+  - noise variants → mean PBO across datasets within 0.5 ± 0.1. A single dataset varies with sd ≈ 0.15, so the original single-dataset wording was too strict;
   - one planted signal among noise → PBO < 0.1.
 * **AC-11.4.3** The Reality Check p-value is approximately uniform under the null: KS test over 200 seeds, p > 0.01.
 * **AC-11.4.4** `sharpe_se(autocorr=True)` > the iid SE for AR(1) ρ = 0.3 returns.

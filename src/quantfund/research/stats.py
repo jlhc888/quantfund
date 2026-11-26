@@ -72,7 +72,7 @@ def newey_west_tstat(x: np.ndarray, lags: int = 1) -> float:
     n = len(x)
     if n < 3:
         return np.nan
-    e = x - x.mean()
+    e = x - x.mean()  # leaklint: allow QL007 residuals of the series being tested
     s = e @ e / n
     for k in range(1, min(lags, n - 1) + 1):
         w = 1 - k / (lags + 1)
