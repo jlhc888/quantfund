@@ -22,14 +22,16 @@ class ReconReport:
     missing_orders: list[str] = field(default_factory=list)  # journaled as working, broker doesn't have them
     unexplained_fills: list[Fill] = field(default_factory=list)  # fills with no journaled coid ("override")
     ca_suspected: list[str] = field(default_factory=list)  # breaks explained by a corporate action
+    notes: list[str] = field(default_factory=list)
 
     def summary(self) -> str:
         if self.clean:
-            return "clean"
+            return "clean" + (f" ({'; '.join(self.notes)})" if self.notes else "")
         parts = []
         for name in ("position_breaks", "unknown_orders", "missing_orders", "unexplained_fills"):
             if v := getattr(self, name):
                 parts.append(f"{name}={len(v)}")
+        parts += self.notes
         return ", ".join(parts) + (f" (first break: {self.position_breaks[0]})" if self.position_breaks else "")
 
 

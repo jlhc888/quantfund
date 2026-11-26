@@ -59,6 +59,30 @@ class ResearchConfig(BaseModel):
     lifecycle_dir: str = "research/lifecycle"
 
 
+class GovernanceConfig(BaseModel):
+    """SPEC-08 §08.4. LIVE always requires an approval; shadow/paper only if ``require_approval``."""
+
+    require_approval: bool = False
+    require_research_lock: bool = False  # live approval also needs research lock state HOLDOUT_PASSED
+
+
+class RulesConfig(BaseModel):
+    """SPEC-08 §08.5 event-driven risk rules (breach -> latched kill switch)."""
+
+    enabled: bool = True
+    dry_run: bool = False
+    daily_loss: float = -0.03
+    drawdown_flatten: float = -0.20
+    reject_streak: int = 3
+    slippage_z: float = 3.0
+    slippage_n: int = 10
+
+
+class ExecutionConfig(BaseModel):
+    max_participation: float | None = 0.10  # share of trailing ADV a venue may fill per order day
+    min_trade_notional: float = 100.0
+
+
 class FundConfig(BaseModel):
     name: str = "quantfund"
     version: str = "v1"
@@ -73,6 +97,9 @@ class FundConfig(BaseModel):
     state_dir: str = "state"
     ledger_path: str = "research/ledger.jsonl"
     research: ResearchConfig = Field(default_factory=ResearchConfig)
+    governance: GovernanceConfig = Field(default_factory=GovernanceConfig)
+    rules: RulesConfig = Field(default_factory=RulesConfig)
+    execution: ExecutionConfig = Field(default_factory=ExecutionConfig)
 
     @classmethod
     def load(cls, path: str | Path) -> FundConfig:

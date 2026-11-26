@@ -9,6 +9,28 @@
 
 Never put `--force` in a scheduled command. Run from repo root (relative paths).
 
+## Promotion workflow (SPEC-08 §08.4, §08.10)
+```bash
+uv run quantfund replay --config configs/live.yaml --sessions 500      # backtest⇄live parity must be exact
+```
+```bash
+uv run quantfund approve --stage shadow --by <you> --days 90 --config configs/live.yaml
+```
+```bash
+uv run quantfund promotion --stage shadow --backtest-sharpe 0.9 --config configs/live.yaml
+```
+```bash
+uv run quantfund tca --config configs/live.yaml                         # realised vs model cost, η re-estimate
+```
+```bash
+uv run quantfund qualify --config configs/live.yaml                     # must pass before a LIVE approval
+```
+A LIVE approval requires `--report-sha256` from a passed qualification report. The runner refuses to trade if:
+- the approval has expired;
+- the config hash has changed since the approval;
+- the venue's mode differs from the approved stage;
+- (with `governance.require_research_lock`) the research lock is not `HOLDOUT_PASSED`.
+
 ## Kill switch
 | level | effect | who resets |
 |---|---|---|

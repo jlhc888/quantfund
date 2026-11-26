@@ -44,6 +44,10 @@ class BacktestConfig:
     # SPEC-08 §08.6: fills capped at a share of trailing (<= t) ADV in shares; None = unlimited (legacy)
     max_participation: float | None = 0.10
     residual_policy: Literal["carry", "drop"] = "carry"
+    # D7: a post-close order's SHARE COUNT is fixed at the decision close (live cannot see tomorrow's open).
+    # "decision_close" sizes with close_t NAV and price (then applies any split ratio); "open" is the legacy
+    # optimistic model that sizes with the execution-time open.
+    sizing: Literal["decision_close", "open"] = "decision_close"
 
 
 @dataclass
@@ -137,9 +141,19 @@ def run_backtest(
                     m = overlay(pd.Series(eq[:k], index=dates[:k])) if overlay is not None else 1.0
                     mult[k - 1] = m
                     w = np.nan_to_num(row) * m
-                    desired = np.where(tradable, w * nav_open / np.where(tradable, px_open, 1.0), shares)
-                    if not config.fractional:
-                        desired = np.trunc(desired / config.lot) * config.lot
+                    if config.sizing == "decision_close":
+                        px_dec = C_ff[k - 1]
+                        ok_dec = np.isfinite(px_dec) & (px_dec > 0)
+                        raw = np.where(ok_dec, w * eq[k - 1] / np.where(ok_dec, px_dec, 1.0), 0.0)
+                        if not config.fractional:
+                            raw = np.trunc(raw / config.lot) * config.lot
+                        ratio_k = A[k] / A[k - 1]
+                        ratio_k = np.where(np.isfinite(ratio_k), ratio_k, 1.0)
+                        desired = np.where(tradable & ok_dec, raw * ratio_k, shares)
+                    else:
+                        desired = np.where(tradable, w * nav_open / np.where(tradable, px_open, 1.0), shares)
+                        if not config.fractional:
+                            desired = np.trunc(desired / config.lot) * config.lot
                     carry_desired = desired.copy()
                 else:  # carry day: keep working towards the last decision's residual only
                     desired = np.where(carry_active, carry_desired, shares)

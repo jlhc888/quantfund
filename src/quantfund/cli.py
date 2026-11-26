@@ -230,12 +230,101 @@ def run_daily_cmd(config: str = typer.Option(None), as_of: str = typer.Option(No
     day = pd.Timestamp(d)
     if broker.open_orders() and not dry_run and day in panel.dates:
         # paper venue: yesterday's market-on-open orders fill at today's open, before today's run
-        filled = broker.settle(panel.field("open").loc[day].dropna().to_dict(), ts=f"{d}T14:30:00+00:00")
+        from quantfund.live.replay import liquidity_inputs
+
+        prev = panel.dates[panel.dates < day][-1]
+        adv_usd, adv_sh, sig = liquidity_inputs(panel)
+        ratios = (panel.field("adj_factor").loc[day] / panel.field("adj_factor").loc[prev]).dropna()
+        broker.apply_corporate_actions(ratios[ratios != 1].to_dict())
+        filled = broker.settle(panel.field("open").loc[day].dropna().to_dict(), ts=f"{d}T14:30:00+00:00",
+                               adv_shares=adv_sh.loc[prev].to_dict(), max_participation=cfg.execution.max_participation,
+                               adv_notional=adv_usd.loc[prev].to_dict(), sigma=sig.loc[prev].to_dict())
         con.print(f"settled {len(filled)} working orders at the {d} open")
     out = run_daily(cfg, panel, broker, d, dry_run=dry_run, force=force)
     con.print(f"[bold]{out.status}[/bold] {out.as_of}")
     if out.detail and not dry_run:
         con.print({k: v for k, v in out.detail.items() if k in ("status", "nav", "n_orders", "n_accepted", "rejected")})
+
+
+@app.command()
+def approve(stage: str = typer.Option(..., help="shadow|paper|live"), by: str = typer.Option(...),
+            days: int = 90, config: str = typer.Option(None), lock_id: str = typer.Option(None),
+            report_sha256: str = typer.Option(None, help="qualification/monitoring report hash (required for live)")):
+    """Grant an expiring approval for the current config hash (SPEC-08 §08.4)."""
+    from quantfund.execution.broker import Mode
+    from quantfund.live.governance import ApprovalStore, new_approval
+
+    cfg = _cfg(config)
+    m = Mode(stage)
+    if m == Mode.LIVE and not report_sha256:
+        raise typer.BadParameter("a LIVE approval must reference a passed qualification report (--report-sha256)")
+    a = new_approval(cfg, m, by, days, lock_id=lock_id, monitoring_report_sha256=report_sha256)
+    ApprovalStore(cfg.state_dir).grant(a)
+    con.print(a.model_dump(mode="json"))
+
+
+@app.command()
+def promotion(stage: str = typer.Option(..., help="stage being promoted FROM: shadow|paper"),
+              backtest_sharpe: float = typer.Option(None), config: str = typer.Option(None)):
+    """Machine-checked promotion report from the journal (sessions, realization, incidents, recon breaks, costs)."""
+    from quantfund.execution.broker import Mode
+    from quantfund.execution.tca import tca_from_journal, tca_summary
+    from quantfund.live.governance import promotion_report
+    from quantfund.live.runner import StateStore
+    from quantfund.pipeline import cost_model, load_panel
+
+    cfg = _cfg(config)
+    ev = StateStore(cfg.state_dir).journal.events()
+    summ = tca_summary(tca_from_journal(ev, load_panel(cfg).field("open"), cost_model(cfg)), cost_model(cfg))
+    con.print(promotion_report(ev, Mode(stage), backtest_sharpe, summ.get("realised_model_ratio")))
+
+
+@app.command()
+def tca(config: str = typer.Option(None)):
+    """Implementation shortfall per fill: overnight gap vs execution cost vs commission; impact re-estimate."""
+    from quantfund.execution.tca import tca_from_journal, tca_summary
+    from quantfund.live.runner import StateStore
+    from quantfund.pipeline import cost_model, load_panel
+
+    cfg = _cfg(config)
+    panel = load_panel(cfg)
+    df = tca_from_journal(StateStore(cfg.state_dir).journal.events(), panel.field("open"), cost_model(cfg))
+    con.print(tca_summary(df, cost_model(cfg)))
+
+
+@app.command()
+def replay(config: str = typer.Option(None), sessions: int = 250):
+    """Backtest ⇄ live parity: run the real daily runner against a shadow venue over the last N sessions and diff
+    it against run_backtest (SPEC-08 §08.7)."""
+    from quantfund.live.replay import backtest_for_replay, parity_report, replay_live
+    from quantfund.pipeline import load_panel
+
+    cfg = _cfg(config)
+    panel = load_panel(cfg)
+    start, end = panel.dates[-sessions], panel.dates[-1]
+    rp = replay_live(cfg, panel, start, end)
+    bt, targets = backtest_for_replay(cfg, panel, start, end)
+    con.print(parity_report(rp, bt, targets, start))
+
+
+@app.command()
+def qualify(config: str = typer.Option(None), out: str = "reports/qualification.json", min_sessions: int = 60):
+    """Paper-qualification gate before LIVE: contract suite, 20 fault drills, kill-switch and HALT drills, and
+    >= N forward paper sessions with zero reconciliation breaks (SPEC-08 §08.10)."""
+    import json
+
+    from quantfund.execution.broker import PaperBroker
+    from quantfund.live.qualify import run_qualification
+    from quantfund.pipeline import cost_model, load_panel
+
+    cfg = _cfg(config)
+    rep = run_qualification(cfg, load_panel(cfg), lambda: PaperBroker(cfg.initial_capital, cost_model(cfg), fill_mode="immediate"),
+                            real_state_dir=cfg.state_dir, min_sessions=min_sessions)
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    Path(out).write_text(json.dumps(rep, indent=2))
+    failed = [f"{c['group']}/{c['name']}: {c['detail']}" for c in rep["checks"] if not c["ok"]]
+    con.print({"passed": rep["passed"], "checks": rep["n_checks"], "failed": failed, "sha256": rep["sha256"], "report": out})
+    raise typer.Exit(0 if rep["passed"] else 1)
 
 
 @app.command()

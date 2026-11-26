@@ -63,12 +63,15 @@ def _leg_weights(names, returns_window, cfg: ConstructionConfig) -> pd.Series:
     return ALLOCATORS[cfg.allocator](cov, max_weight=cfg.max_weight / max(cfg.gross, 1e-9) * 2)
 
 
-def scores_to_weights(scores: pd.DataFrame, returns: pd.DataFrame, cfg: ConstructionConfig) -> pd.DataFrame:
+def scores_to_weights(scores: pd.DataFrame, returns: pd.DataFrame, cfg: ConstructionConfig,
+                      only_dates: pd.DatetimeIndex | None = None) -> pd.DataFrame:
     """Turn scores into target weights on rebalance dates.
 
     ``returns`` are daily (adjusted) returns used *only up to t* for covariance at each rebalance date t.
     """
     rdates = rebalance_dates(scores.index, cfg.rebalance)
+    if only_dates is not None:  # live runner: only today's row is needed (rows are independent)
+        rdates = rdates.intersection(pd.DatetimeIndex(only_dates))
     out = pd.DataFrame(np.nan, index=scores.index, columns=scores.columns)
     for t in rdates:
         s = scores.loc[t].dropna()

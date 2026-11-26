@@ -1,5 +1,11 @@
 # SPEC-08 — Execution reliability & live operations v2
 
+> **Status:** implemented in Phase 0 (§08.1, §08.3, §08.5 reservations, §08.6) and Phase 2 (§08.2, §08.4, §08.5 rules, §08.7–§08.10).
+> **Findings from implementation:**
+> - **Parity replay is exact.** Live runner + ShadowBroker vs `run_backtest` over 500 sessions with splits: identical targets, return correlation 1.0, cumulative difference about 1e-11 bps.
+> - **D7.** The backtest must size at the decision close, because that's where a live system fixes its share counts.
+> - **OPG expiry.** Market-on-open remainders expire at the open, which makes the backtest's `residual_policy="drop"` the live-equivalent setting.
+
 **Supersedes parts of SPEC-06** (§06.5, §06.6, §06.7, §06.8). Fixes defects D2–D5 (`07_improvement_plan.md §7.2`).
 **Sources:** ml4t-live (`persistence.py`, `safety.py`, `protocols.py`, `brokers/ib.py`, `brokers/alpaca.py`), StockSharp (`IMessageAdapter`, `IRiskRule`), Vibe-Trading (mandate, HALT, audit ledger), QuantHedgeFund (governance TTL), qlib (`Exchange` volume threshold), QuantDinger (deviation report), rust-finance (WAL), design-data-infra-for-agents-labs (`UNKNOWN_OUTCOME`).
 

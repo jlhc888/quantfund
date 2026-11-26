@@ -21,14 +21,15 @@ from quantfund.execution import (
     check_orders,
     classify,
     client_order_id,
-    reconcile,
+    reconcile_positions as reconcile,
     targets_to_orders,
 )
 from quantfund.live import run_daily
 from quantfund.risk.killswitch import KillLevel, KillSwitch
 from quantfund.risk.limits import RiskLimits
 
-ZC = BacktestConfig(cost_model=ZERO_COST, fractional=True, borrow_bps_annual=0.0, max_participation=None)
+ZC = BacktestConfig(cost_model=ZERO_COST, fractional=True, borrow_bps_annual=0.0, max_participation=None,
+                  sizing="open")  # legacy timing tests: exact open-sizing semantics
 
 
 def _panel_from(open_, close):
@@ -115,8 +116,9 @@ def test_ac_06_1_5_accounting_identity_and_splits(panel):
     invested = (res.positions * c).sum(axis=1)
     cash = res.equity - invested
     assert np.isfinite(cash).all()
-    # long-only at 100% target: weights can exceed 1 only by the costs financed on margin
-    assert (res.weights.sum(axis=1) <= 1.0 + 1e-3).all()
+    # long-only at 100% target: share counts are fixed at the decision close (D7), so an overnight gap up plus
+    # financed costs can push the weight sum slightly above 1 -- bounded by the gap, financed on margin
+    assert (res.weights.sum(axis=1) <= 1.0 + 1e-2).all()
     assert (cash > -0.01 * res.equity).all()
     # no position ever changes except on trade, delist or split (adj_factor change) days
     chg = res.positions.diff().abs().sum(axis=1) > 0
