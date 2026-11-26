@@ -19,7 +19,10 @@ data (PIT, validated) → features (causal) → signals → target weights → r
 | [docs/03_research_synthesis.md](docs/03_research_synthesis.md) | What came from which book; how conflicts between books were resolved |
 | [docs/04_validation_protocol.md](docs/04_validation_protocol.md) | Gates G0–G5 a strategy must pass before capital |
 | [docs/05_operations.md](docs/05_operations.md) | Runbook: schedule, kill switch, incidents, going live with a real broker |
-| [docs/specs/](docs/specs/) | SPEC-01…07: interfaces, exact formulas, invariants, numbered acceptance criteria |
+| [docs/06_repo_survey.md](docs/06_repo_survey.md) | Survey of 67 forked quant/finance repos: verdicts, best ideas, red flags |
+| [docs/07_improvement_plan.md](docs/07_improvement_plan.md) | What to improve from the survey, why (first principles), defects found, phased roadmap |
+| [docs/specs/](docs/specs/) | SPEC-01…07 (v1, implemented) and SPEC-08…14 (v2, specified, not yet built) |
+| [docs/research/repos/](docs/research/repos/) | Six full repo-group reviews (~48k words) |
 | [docs/research/digests/](docs/research/digests/) | ~50k words of per-book digests the design was built from |
 
 Every acceptance criterion `AC-xx.y.z` in the specs has a matching test in `tests/test_specXX_*.py`.

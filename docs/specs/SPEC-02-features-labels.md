@@ -49,4 +49,5 @@ Weights `w_0 = 1`, `w_k = −w_{k−1}(d − k + 1)/k`, truncated when `|w_k| < 
 ## 02.7 Labels (`quantfund.labels`)
 * `forward_returns(px, h)` = `px_{t+h}/px_t − 1` — **evaluation only**; module docstring marks it as look-forward by construction. Execution convention variant `forward_open_returns(open, h)` = `open_{t+1+h}/open_{t+1} − 1` (decide at close t, fill at next open; ML4T ch16).
 * `triple_barrier(close, vol, h, k_up=1, k_dn=1)`: barriers at `±k·σ_t·√h` (σ_t daily, past-only); label = sign of first touch, vertical barrier at t+h → sign of return (or 0 if `zero_on_vertical`). Returns `(label, t_end)`.
+* **Amended by SPEC-11 §11.1 (defect D1):** concurrency must be counted over (start, end], not [start, end]; the current implementation over-counts overlap.
 * `uniqueness_weights(t_start, t_end)`: concurrency `c_t` = # labels alive at t; `ū_i = mean_{t∈[t_i, t_end_i]} 1/c_t`. **AC-02.7.1** Non-overlapping labels ⇒ all weights 1; fixed horizon h at every bar ⇒ mean weight ≈ 1/h (interior).

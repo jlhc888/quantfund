@@ -1,5 +1,7 @@
 # SPEC-06 — Backtest engine, execution, live operations
 
+> **Partly superseded by [SPEC-08](SPEC-08-execution-reliability.md):** §06.5 (reservations), §06.6 (Broker v2), §06.7 (fill-aware reconciliation), §06.8 (journal-first runner) — fixes defects D2–D5 in `07_improvement_plan.md`. §06.1 gains a participation cap (SPEC-08 §08.6).
+
 ## 06.1 Backtest engine (`backtest.engine.run_backtest`) — ML4T ch16, Hands-On ch8, Bernut ch6 (fixed)
 ```python
 def run_backtest(panel: Panel, targets: pd.DataFrame, config: BacktestConfig,

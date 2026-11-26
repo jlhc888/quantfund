@@ -29,14 +29,18 @@ Pass all of:
 * break-even cost ≥ 2× assumed cost;
 * every complex component passes its **knockout test** vs. its simple counterpart (ridge vs GBM, inverse-vol vs optimiser, overlay on/off).
 
+## G2b — Factor neutralisation (SPEC-10 §10.4)
+Residual IC t_HAC ≥ 2 (or ≥ 50% of raw IC), alpha t_HAC ≥ 2 vs. risk-model factors, Sharpe above the 95th percentile of a same-universe placebo, unintended style exposures within bounds ≥ 95% of rebalances.
+
 ## G3 — Robustness — Hands-On ch11, ML4T ch16/19
 * Forensics: no ERROR flags; WARN flags explained in writing.
 * Parameter sensitivity: report a neighbourhood grid; deploy the **plateau centre** (median of params within 10% of best), not the peak.
 * Regime slices: no regime with Sharpe < −1 unless the mechanism predicts it.
 * Cost grid 0.5×…3× and stress matrix reported.
-* **PSR(0) ≥ 0.95** and **DSR ≥ 0.90** using `n_trials` from the ledger.
+* **PSR(0) ≥ 0.95** and **DSR ≥ 0.90** using *effective* trials (SPEC-11 §11.4; raw K shown alongside).
+* **PBO ≤ 0.25** and White's Reality Check p ≤ 0.10 across the declared candidate set.
 
-## G4 — Holdout, run exactly once
+## G4 — Holdout, run exactly once (enforced in code by `research.lifecycle`, SPEC-11 §11.6)
 Frozen code (git hash) and config hash. Judge only against the preregistered rules; "would I have decided this before seeing the result?" Pass ⇒ G5. Fail ⇒ graveyard; any re-try needs **new** holdout data. Ambiguous ⇒ the four diagnostics (regime breakdown, signal frequency train vs holdout, rolling beat-rate, parameter sensitivity), then resolve per Hands-On ch9 step 7.
 
 ## G5 — Deployment ladder — ML4T ch25–26, HFT ch1
