@@ -182,6 +182,11 @@ def preflight(panel: Panel, as_of: pd.Timestamp, broker: Broker, state: StateSto
     rep.add("data_fresh", last is not None and last == as_of.normalize(), f"latest bar {last} vs as_of {as_of.date()}")
     q = validate_panel(panel.between(start=as_of - pd.Timedelta(days=400)))
     rep.add("data_valid", q.ok, q.summary())
+    if cfg.data.canaries:  # SPEC-09 §09.9: known instruments must print inside a sane range
+        from quantfund.data.validate import canary_check
+
+        bad = canary_check(panel, cfg.data.canaries, as_of)
+        rep.add("canaries", not bad, "; ".join(i.detail for i in bad[:3]) or f"{len(cfg.data.canaries)} in range")
     rep.add("broker_connected", broker.is_connected(), "")
     if recon is None:
         rep.add("positions_reconcile", True, "first run: no confirmed snapshot")

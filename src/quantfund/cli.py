@@ -20,17 +20,65 @@ def _cfg(path: str | None) -> FundConfig:
 
 @app.command()
 def data(config: str = typer.Option(None, help="YAML config"), store: str = "data_store"):
-    """Load data, validate (fail-closed report), and write a versioned snapshot."""
+    """Load data, validate (fail-closed report), and write a versioned snapshot. Vendor fetches archive the raw
+    payload beside the dataset (SPEC-09 §09.4); a configured second source is cross-checked (§09.9)."""
     from quantfund.data import validate_panel
+    from quantfund.data.adapters import CSVFetcher, YFinanceFetcher
+    from quantfund.data.adapters.base import run
     from quantfund.data.store import ParquetStore
+    from quantfund.data.validate import cross_source_check
     from quantfund.pipeline import load_panel
 
     cfg = _cfg(config)
-    panel = load_panel(cfg)
-    rep = validate_panel(panel)
+    st = ParquetStore(store)
+    d = cfg.data
+    params = {"symbols": d.symbols, "start": d.start, "end": d.end}
+    if d.source == "csv":
+        panel = run(CSVFetcher(d.csv_dir), params, store=st, name="prices")
+    elif d.source == "yfinance":
+        panel = run(YFinanceFetcher(), params, store=st, name="prices")
+    else:
+        panel = load_panel(cfg)
+        st.write("prices", panel.frame, {"source": "synthetic", "seed": d.synthetic_seed})
+        st.write("secmaster", panel.secmaster.df, {"source": "synthetic", "contract": "secmaster"})
+        st.write("reference", panel.reference.df.astype({"value": str}), {"source": "synthetic", "contract": "C1b"})
+    rep = validate_panel(panel, secmaster=getattr(panel, "secmaster", None))
+    if d.secondary_csv_dir:
+        second = run(CSVFetcher(d.secondary_csv_dir), params)
+        rep.issues += cross_source_check(panel, second)
     con.print(f"{panel}\nvalidation: {'OK' if rep.ok else 'ERRORS'} — {rep.summary()}")
-    v = ParquetStore(store).write("prices", panel.frame, {"source": cfg.data.source})
-    con.print(f"stored prices v={v} in {store}/")
+    con.print(f"stored prices v={st.versions('prices')[-1]} in {store}/")
+
+
+@app.command("data-verify")
+def data_verify(name: str = "prices", store: str = "data_store", version: int = typer.Option(None),
+                csv_dir: str = typer.Option(None, help="directory for a csv-fetched dataset")):
+    """Re-derive a stored dataset from its archived raw payload (no network) and compare hashes (AC-09.4.2)."""
+    from quantfund.data.adapters import CSVFetcher
+    from quantfund.data.adapters.base import REGISTRY, reproduce
+    from quantfund.data.store import ParquetStore
+
+    st = ParquetStore(store)
+    meta = st.meta(name, version)
+    if "raw_sha256" not in meta:
+        con.print(f"{name}: no archived raw payload (source={meta.get('source')}); nothing to verify")
+        raise typer.Exit(1)
+    f = CSVFetcher(csv_dir or ".") if meta["fetcher"] == "csv" else REGISTRY[meta["fetcher"]]()
+    ok, detail = reproduce(st, name, f, version)
+    con.print(f"[{'green' if ok else 'red'}]{'REPRODUCED' if ok else 'MISMATCH'}[/] {name} v={meta['version']}: {detail}")
+    if not ok:
+        raise typer.Exit(1)
+
+
+@app.command("edgar-timing")
+def edgar_timing(acceptance: str = typer.Option(None, help="EDGAR acceptanceDateTime, Eastern"),
+                 filing_date: str = typer.Option(None)):
+    """When can a filing first be decided on? (SPEC-09 §09.5 conservative timing rule)"""
+    from quantfund.data.adapters.sec import filing_available_at, first_decision_close, parse_acceptance
+
+    av = filing_available_at(parse_acceptance(acceptance), filing_date)
+    con.print({"available_at_utc": av.isoformat(), "available_at_et": av.tz_convert("America/New_York").isoformat(),
+               "first_decision_close": str(first_decision_close(av).date())})
 
 
 def _dev_view(cfg, panel):

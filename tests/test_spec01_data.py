@@ -55,8 +55,10 @@ def test_ac_01_2_1_checks_fire(mutate, check):
 
 def test_ac_01_2_1_stale_and_outlier_warn():
     d = pd.bdate_range("2021-01-04", periods=12)
+    # unchanged close but varying volume: a thinly traded name (WARN). Identical O/H/L/C AND volume would be a
+    # stuck feed re-serving yesterday's bar, which is the separate ERROR ``repeated_bar`` (SPEC-09 §09.10).
     df = pd.DataFrame({"date": d, "symbol": "A", "open": 10.0, "high": 10.0, "low": 10.0, "close": 10.0,
-                       "volume": 100.0, "adj_factor": 1.0})
+                       "volume": 100.0 + np.arange(12), "adj_factor": 1.0})
     df.loc[11, ["open", "high", "low", "close"]] = 30.0
     df["available_at"] = (df["date"] + pd.Timedelta(hours=21)).dt.tz_localize("UTC")
     rep = validate_panel(Panel(df))

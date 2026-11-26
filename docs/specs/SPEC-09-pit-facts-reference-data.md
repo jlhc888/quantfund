@@ -1,5 +1,25 @@
 # SPEC-09 — Point-in-time facts, reference data & vendor adapters
 
+> **Status:** §09.1–§09.5, §09.9 and §09.10 implemented in Phase 3. §09.6–§09.8 (fundamentals, Form 4, 13F) are
+> Phase 5 signals and build on this layer.
+> **Amendments made during implementation:**
+> - **`doc_time` column (C5).** The primary-source timestamp (EDGAR acceptance) is stored beside `available_at`, so
+>   the guard `available_at >= doc_time` can be checked mechanically (`fact_before_doc_time`).
+> - **Decision time.** "Known at t" for a daily decision means known by the decision time of date t = session close
+>   + 15 min (the same knowledge time as the price bar). A filing accepted at 16:30 ET is first used the next day.
+> - **Missing acceptance.** `available_at` = filing date 17:30 ET (the latest acceptance that still gets that filing
+>   date), so the first decision close is the next session. This matches AC-09.5.1.
+> - **EDGAR acceptance clock.** `acceptanceDateTime` has a "Z" suffix but is US Eastern. It is read as Eastern,
+>   the later (conservative) reading if the suffix were right.
+> - **Canaries** run on fetched data: `canary_check(panel, canaries, asof)`; configured as `data.canaries`.
+> - **Cross-source tolerance** is measured relative to the primary source.
+> - **Archetype codes** (§09.10): `available_at_shift` → `zero_lag` (bars) / `fact_before_doc_time` (facts);
+>   `restatement_overwrite` → `restatement_overwrite` (diff between stored versions); `unit_error_100x` →
+>   `unit_scale`; `stale_repeated_bar` → `repeated_bar` (new ERROR: identical O/H/L/C and volume); `survivorship`
+>   → `survivorship`; `ticker_reuse` → `ticker_reuse` (both need the security master).
+> - **Synthetic reference data.** The generator now emits a security master, sectors with reclassifications and
+>   split-aware shares outstanding from an independent RNG, so existing price paths are byte-identical.
+
 **Extends SPEC-01.** Adds contract **C5 (facts/events)**, a PIT security master, reference/classification data, a three-stage fetcher pattern, an EDGAR client with explicit timing rules, and three new signal sources. All new signals go through gates G1–G4 like any strategy.
 **Sources:** Equibles (accession-keyed facts, amendment supersession, raw vs repaired values), OpenBB (fetcher TET pattern; its `_dedup_latest_filed` and Form 4 signature date as counter-examples), fonrex (median consensus, canaries, SEC cross-check), findatapy (per-series "cut"), hedgefundwatcher/hedgefund13ftracker (13F keys, unit heuristic), openbb-workspace-bench & funds_fraud_alert (mutation-certified validators), toraniko (current GICS as a counter-example).
 

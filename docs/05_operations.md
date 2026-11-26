@@ -41,6 +41,21 @@ A LIVE approval requires `--report-sha256` from a passed qualification report. T
 - the venue's mode differs from the approved stage;
 - (with `governance.require_research_lock`) the research lock is not `HOLDOUT_PASSED`.
 
+## Data operations (SPEC-09)
+```bash
+uv run quantfund data --config configs/live.yaml          # fetch, archive raw bytes, validate, cross-check
+```
+```bash
+uv run quantfund data-verify --name prices --csv-dir <dir> # re-derive the dataset from its archived raw payload
+```
+```bash
+uv run quantfund edgar-timing --acceptance 2024-03-08T17:45:00.000Z   # when may a filing first be used?
+```
+* `data.canaries` (symbol → field → [lo, hi]) are checked in live preflight; review the ranges quarterly.
+* `data.secondary_csv_dir` turns on the cross-source check (ERROR ≥ 2%, WARN ≥ 0.5% on corporate-action-free days).
+* EDGAR access needs `QF_SEC_USER_AGENT` in `.env` ("Org name contact@org"); never commit it. The client caps
+  itself at ≤ 10 requests/s and honours `Retry-After`.
+
 ## Kill switch
 | level | effect | who resets |
 |---|---|---|

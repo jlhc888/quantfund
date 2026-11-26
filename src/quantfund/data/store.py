@@ -27,11 +27,17 @@ class ParquetStore:
             return []
         return sorted(int(m.group(1)) for p in d.iterdir() if (m := re.fullmatch(r"v=(\d+)", p.name)))
 
-    def write(self, name: str, df: pd.DataFrame, meta: dict | None = None) -> int:
+    def write(self, name: str, df: pd.DataFrame, meta: dict | None = None,
+              attachments: dict[str, bytes] | None = None) -> int:
+        """New version with data + meta; ``attachments`` (e.g. the raw vendor payload) are stored beside it."""
         v = (self.versions(name) or [0])[-1] + 1
         d = self.root / name / f"v={v}"
         d.mkdir(parents=True, exist_ok=False)
         df.to_parquet(d / "data.parquet", index=False)
+        for fname, blob in (attachments or {}).items():
+            if "/" in fname or fname in ("data.parquet", "meta.json"):
+                raise ValueError(f"bad attachment name {fname!r}")
+            (d / fname).write_bytes(blob)
         info = {
             "name": name,
             "version": v,
@@ -53,6 +59,10 @@ class ParquetStore:
     def meta(self, name: str, version: int | None = None) -> dict:
         v = version or self.versions(name)[-1]
         return json.loads((self.root / name / f"v={v}" / "meta.json").read_text())
+
+    def attachment(self, name: str, fname: str, version: int | None = None) -> bytes:
+        v = version or self.versions(name)[-1]
+        return (self.root / name / f"v={v}" / fname).read_bytes()
 
     def query(self, sql: str) -> pd.DataFrame:
         """SQL over the latest version of every dataset; each dataset is a view named after it."""

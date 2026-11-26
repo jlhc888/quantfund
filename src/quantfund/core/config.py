@@ -21,6 +21,8 @@ class DataConfig(BaseModel):
     synthetic_seed: int = 7
     synthetic_assets: int = 40
     benchmark: str = "BENCH"
+    secondary_csv_dir: str | None = None  # second source for cross_source_check (SPEC-09 §09.9)
+    canaries: dict[str, dict[str, tuple[float, float]]] = {}  # symbol -> field -> (lo, hi); live preflight
 
 
 class CostConfig(BaseModel):

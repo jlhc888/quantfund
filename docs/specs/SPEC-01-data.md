@@ -30,6 +30,9 @@ Checks (each produces a named `Issue(severity ∈ {ERROR, WARN}, check, symbol, 
 | `return_outlier` | \|log return\| > `max_abs_logret` (default 0.5) on *adjusted* close | WARN |
 | `split_suspect` | raw close jump with \|ratio − k\| or \|1/ratio − k\| < 0.02 for k∈{2,3,4,5,10} and adjusted return ≈ 0 not true | WARN |
 | `missing_bars` | symbol missing on a calendar day between its first and last date | WARN |
+| `repeated_bar` | O/H/L/C **and** volume identical to the previous session (stuck feed) — SPEC-09 | ERROR |
+| `unit_scale` | raw close ≈ 100× or 1000× (or 1/k) its trailing median with no corporate action — SPEC-09 | ERROR |
+| `survivorship`, `ticker_reuse` | with a security master: listed names missing / one symbol spanning two entities — SPEC-09 | ERROR |
 
 * `QualityReport.ok` ⇔ no ERROR. `fail_closed(report)` raises `DataQualityError` when not ok.
 * **AC-01.2.1** Each check fires on a constructed bad example and not on clean synthetic data.

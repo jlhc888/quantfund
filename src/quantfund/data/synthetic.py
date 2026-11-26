@@ -45,6 +45,10 @@ class SyntheticConfig:
     n_late_listing: int = 3
     overnight_share: float = 0.4
     benchmark_symbol: str = "BENCH"
+    # reference data (SPEC-09 §09.3) — drawn from an independent RNG so prices are unchanged by these settings
+    n_sectors: int = 5
+    n_reclassified: int = 2  # assets that move sector once, mid-sample (PIT classification tests)
+    sector_vol: float = 0.0  # annual vol of sector factor returns; 0 keeps the price path identical
 
 
 def generate_panel(cfg: SyntheticConfig = SyntheticConfig()) -> Panel:
@@ -79,6 +83,19 @@ def generate_panel(cfg: SyntheticConfig = SyntheticConfig()) -> Panel:
         r[t] = beta * f[t] + eps + cfg.alpha_kappa * a  # alpha known at t-1 drives return at t
         eps_prev = eps
         a = cfg.alpha_phi * a + a_sd * rng.standard_normal(N)
+
+    # ---- sectors (independent RNG: default settings leave the price path byte-identical)
+    rng2 = np.random.default_rng(cfg.seed + 10_007)
+    sector = np.tile(rng2.integers(0, max(cfg.n_sectors, 1), N), (T, 1))  # T x N sector id at each date
+    recl = rng2.choice(N, size=min(cfg.n_reclassified, N), replace=False) if cfg.n_sectors > 1 else []
+    recl_at = {}
+    for j in recl:
+        t0 = int(rng2.integers(T // 3, 2 * T // 3))
+        sector[t0:, j] = (sector[0, j] + 1 + int(rng2.integers(0, cfg.n_sectors - 1))) % cfg.n_sectors
+        recl_at[int(j)] = t0
+    if cfg.sector_vol > 0:
+        g = rng2.standard_normal((T, cfg.n_sectors)) * cfg.sector_vol / np.sqrt(252)
+        r = r + np.take_along_axis(g, sector, axis=1)
 
     # ---- prices: split each day's log return into overnight and intraday parts
     logp = np.log(rng.uniform(20, 200, N)) + np.cumsum(r, axis=0)
@@ -150,4 +167,37 @@ def generate_panel(cfg: SyntheticConfig = SyntheticConfig()) -> Panel:
     )
     panel = Panel(pd.concat(frames, ignore_index=True))
     panel.regimes = pd.Series(regime, index=dates, name="regime")  # ground truth for diagnostics
+    panel.secmaster, panel.reference = _reference(cfg, dates, syms, alive, sector, adj, close_econ, rng2)
+    panel.truth = {"beta": pd.Series(beta, index=syms), "sector": pd.DataFrame(sector, index=dates, columns=syms),
+                   "reclassified_at": {syms[j]: dates[t] for j, t in recl_at.items()}}
     return panel
+
+
+def _reference(cfg: SyntheticConfig, dates, syms, alive, sector, adj, close_econ, rng):
+    """Security master (entity Ennn <-> ticker Snnn over its listed life) and PIT reference data (sector with
+    reclassifications, shares outstanding that change on splits). ``pit_quality='synthetic'``."""
+    from quantfund.data.reference import ReferenceData
+    from quantfund.data.secmaster import SecurityMaster
+
+    sm, ref = [], []
+    for j, s in enumerate(syms):
+        live = np.flatnonzero(alive[:, j])
+        if not len(live):
+            continue
+        a, b = live[0], live[-1]
+        ent = f"E{j:03d}"
+        end = dates[b + 1] if b + 1 < len(dates) else None
+        sm.append((ent, "ticker", s, dates[a], end, "synthetic"))
+        shares0 = rng.uniform(5e7, 2e9) / close_econ[a, j] * 50
+        for field, series in (("sector", sector[:, j]), ("shares_out", np.round(shares0 * adj[:, j]))):
+            seg = np.r_[a, a + 1 + np.flatnonzero(np.diff(series[a: b + 1]) != 0)]
+            for k, t0 in enumerate(seg):
+                t1 = seg[k + 1] if k + 1 < len(seg) else None
+                val = f"SEC{int(series[t0])}" if field == "sector" else float(series[t0])
+                ref.append((ent, field, val, dates[t0], dates[t1] if t1 is not None else end,
+                            close_time_utc(dates[t0]), "synthetic", "synthetic"))
+    sm.append(("EBENCH", "ticker", cfg.benchmark_symbol, dates[0], None, "synthetic"))
+    smdf = pd.DataFrame(sm, columns=["entity", "id_type", "id_value", "valid_from", "valid_to", "source"])
+    refdf = pd.DataFrame(ref, columns=["entity", "field", "value", "valid_from", "valid_to", "available_at", "source",
+                                       "pit_quality"])
+    return SecurityMaster(smdf), ReferenceData(refdf)
