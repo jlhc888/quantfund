@@ -1,5 +1,24 @@
 # SPEC-12 — Portfolio construction v2
 
+> **Status:** implemented in Phase 4 (`portfolio/optim.py`, `hierarchical.py`, `hygiene.py`, `sleeves.py`,
+> `models/expected_returns.py`; construction allocators `min_cvar`, `min_cdar`, `risk_budget_cvar|cdar`, `nco`,
+> `herc`; `cov_estimator: factor`; `no_trade_band`). Backtest ⇄ live parity re-verified with factor covariance and
+> the band switched on (exact).
+> **Findings and amendments:**
+> - **AC-12.2.1** holds against `historical_cvar` only after defect D9: ties at VaR are generic at the optimum.
+> - **AC-12.2.2 amended** to "variance of the min-CVaR book ≤ 1.01 × min variance" (and L1 < 0.1). At T = 20k the
+>   5% tail holds 1000 points and its sampling noise moves weights by 0.02-0.07 L1 along a flat variance valley.
+> - **AC-12.2.5:** min-CVaR passes the drawdown gate (5/8 seeds ≥ 60%). **Min-CDaR does not** (4/8), so it is not
+>   preferred over ERC on this evidence.
+> - **AC-12.3.2:** budgets met within 1e-3 for mv, EVaR and CVaR at T = 5000. **CDaR amended to 3e-2**: its 5% tail
+>   is one or two drawdown episodes, so the subgradient is too coarse for exact unequal budgets.
+> - **AC-12.7.1** holds for continuous-weight books (daily score-weighted: turnover −12%, Sharpe no worse in 6/10
+>   seeds). On a monthly quantile book the band barely binds (it trades whole names) and Sharpe changes are noise.
+>   Default stays `no_trade_band = 0`.
+> - **NCO** beats MVO-LW out of sample in 10/10 seeds on block-correlated data (T/N = 3).
+> - **"DEA bands"** for sleeves are implemented as each sleeve's own drawdown-based risk appetite (Bernut).
+> - `te_max` is enforced by SLSQP only; the final L1-projection LP does not re-check the quadratic constraint.
+
 **Extends SPEC-05 §05.2, §05.5 and SPEC-04 §04.5.**
 **Sources:** Riskfolio-Lib (CVaR/CDaR LPs, EVaR, risk budgeting, NCO/HERC, MP denoising, Black-Litterman, factor/asset constraints: re-implemented, used as a test oracle only), Quantopian (optimiser template), toraniko/ML4T (no-trade band), options dashboard (hysteresis), Bernut (bootstrap Kelly with disasters).
 

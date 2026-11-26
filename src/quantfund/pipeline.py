@@ -49,10 +49,32 @@ def compute_scores(panel: Panel, cfg: FundConfig) -> pd.DataFrame:
     return get_strategy(cfg.strategy)(panel, params)
 
 
-def compute_targets(panel: Panel, cfg: FundConfig, scores: pd.DataFrame | None = None) -> pd.DataFrame:
+def risk_model_fn(panel: Panel, cfg: FundConfig):
+    """SPEC-10 factor risk model as a callable t -> RiskModel (only when the config asks for it)."""
+    if cfg.construction.cov_estimator != "factor":
+        return None
+    from quantfund.risk.factor_model import FactorModel, FactorModelConfig
+
+    box: dict = {}
+
+    def rm(t):  # lazy: fitted on the first rebalance that needs it (the live runner skips it on hold days)
+        if "fm" not in box:
+            box["fm"] = FactorModel(panel, getattr(panel, "reference", None), getattr(panel, "secmaster", None),  # leaklint: allow QL004 PIT via usable_until
+                                    FactorModelConfig(min_sector_names=3, min_names=10)).fit()
+        try:
+            return box["fm"].risk_model(t)
+        except ValueError:  # not enough factor history yet: fall back to the shrinkage estimator
+            return None
+
+    return rm
+
+
+def compute_targets(panel: Panel, cfg: FundConfig, scores: pd.DataFrame | None = None,
+                    only_dates=None, w_prev=None) -> pd.DataFrame:
     scores = compute_scores(panel, cfg) if scores is None else scores
     rets = panel.field("close", adjusted=True).pct_change()
-    return scores_to_weights(scores, rets, construction(cfg))
+    return scores_to_weights(scores, rets, construction(cfg), only_dates=only_dates,
+                             risk_model=risk_model_fn(panel, cfg), w_prev=w_prev)
 
 
 def backtest(panel: Panel, cfg: FundConfig, targets: pd.DataFrame | None = None, cost_multiplier: float = 1.0,

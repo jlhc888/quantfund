@@ -51,6 +51,9 @@ class ConstructionModel(BaseModel):
     max_weight: float = 0.10
     net_min: float = -1.0
     net_max: float = 1.0
+    cov_window: int = 126
+    cov_estimator: Literal["sample", "ledoit_wolf", "factor"] = "ledoit_wolf"
+    no_trade_band: float = 0.0  # SPEC-12 §12.7 (weight units)
 
 
 class ResearchConfig(BaseModel):

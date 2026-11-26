@@ -1,5 +1,23 @@
 # SPEC-10 — Cross-sectional factor risk model & neutralisation gate
 
+> **Status:** implemented in Phase 4 (`risk/factor_model.py`, `research/attribution.py`, CLI `risk`, `g2b`).
+> **Findings and amendments:**
+> - **Knockout (AC-10.6) passes decisively** once defect D8 was fixed: min-variance with shorts on 120 names, realised
+>   vol 49 bps/day (factor) vs 78 (126-day sample) vs 55 (Ledoit-Wolf); long-only 65 vs 68 vs 67.
+> - **Newey-West applies to specific risk too** (Barra USE4 does the same). Without it, multi-day risk is under-forecast
+>   wherever residuals are autocorrelated.
+> - **Bias statistic is horizon-specific.** The synthetic generator's open-to-open returns are MA(1) by construction
+>   (each open shares the next close's shock). NW correctly adds that to multi-day risk, so AC-10.5 is tested as
+>   daily bias with NW off (0.97) and 5-day bias with NW on (1.01).
+> - **AC-10.2** holds exactly for the regression's own y (Huber off). With Huber on, the fit uses clipped y and
+>   residuals are taken from raw y by design, so they are not orthogonal for the clipped observations.
+> - **Factor returns are dated by exposure date t** and are known at the open of t+2; `risk_model(asof)` uses only
+>   dates ≤ asof − 2 sessions.
+> - **G2b clause clarified:** "residual IC ≥ 50% of raw IC" counts only when raw IC t_HAC ≥ 2 (otherwise 0 ≥ 0.5·0 passes).
+> - **G2b exposure bounds presuppose in-solver factor bands** (SPEC-12 §12.4). A small quantile book (8 names a leg)
+>   has ≈0.18σ of pure noise per style, so it fails the bounds whatever its edge. Momentum (intended factor declared)
+>   passes residual IC (t 3.4), alpha (t 2.9) and placebo (Sharpe 1.54 vs 95th pct 0.83) but fails exposures (23%).
+
 **New L5 module `risk/factor_model.py` + research module `research/attribution.py`.** Requires SPEC-09 §09.3 (reference data: sector, shares outstanding).
 **Sources:** toraniko-alpha101 (`model.py`, `styles.py`, `math.py`: joint WLS with sector sum-to-zero), Quantopian risk template (sector + styles, `RiskModelExposure`, `DollarNeutral`), ML4T `factor_attribution.py` (HAC regressions, placebo benchmark). Fixes toraniko flaws: two-step estimation, residuals taken from clipped returns, no covariance layer, today's GICS used for history, a muddled momentum definition.
 

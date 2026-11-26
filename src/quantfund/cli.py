@@ -415,6 +415,52 @@ def status(config: str = typer.Option(None)):
 
 
 @app.command()
+def risk(config: str = typer.Option(None), as_of: str = typer.Option(None)):
+    """Factor risk model (SPEC-10) at a date: R², factor vs specific risk and top factor contributions of the
+    strategy's latest target book."""
+    import numpy as np
+    import pandas as pd
+
+    from quantfund.pipeline import compute_targets, load_panel
+    from quantfund.risk.factor_model import FactorModel, FactorModelConfig
+
+    cfg = _cfg(config)
+    panel = load_panel(cfg)
+    t = pd.Timestamp(as_of) if as_of else panel.dates[-1]
+    fm = FactorModel(panel, getattr(panel, "reference", None), getattr(panel, "secmaster", None),  # leaklint: allow QL004 per-date cross-sections; risk_model(t) uses only dates <= t-2
+                     FactorModelConfig(min_sector_names=3, min_names=10)).fit(end=t)
+    rm = fm.risk_model(t)
+    tg = compute_targets(panel.between(end=t), cfg).dropna(how="all")
+    w = tg.iloc[-1].fillna(0.0)
+    w = w[w != 0].reindex(rm.B.index).dropna()
+    d = rm.risk_decomp(w)
+    con.print({"asof": str(t.date()), "factors": list(rm.F.columns), "median_r2": round(float(fm.r2.median()), 3),
+               "book_vol_ann": round(float(np.sqrt(d["total_var"] * 252)), 4),
+               "factor_share": round(d["factor_share"], 3),
+               "exposures": rm.exposures(w).round(3).to_dict(),
+               "top_contrib": (d["factor_contrib"].head(5) / d["total_var"]).round(3).to_dict()})
+
+
+@app.command()
+def g2b(config: str = typer.Option(None), intended: str = typer.Option("", help="comma-separated intended factors"),
+        n_placebo: int = 200, seed: int = 0):
+    """Research gate G2b (SPEC-10 §10.4) on the development window: residual IC, alpha vs factor returns,
+    placebo, unintended exposures."""
+    from quantfund.pipeline import compute_scores, compute_targets, load_panel
+    from quantfund.research.attribution import g2b_report
+    from quantfund.risk.factor_model import FactorModel, FactorModelConfig
+
+    cfg = _cfg(config)
+    panel = _dev_view(cfg, load_panel(cfg))
+    fm = FactorModel(panel, getattr(panel, "reference", None), getattr(panel, "secmaster", None),  # leaklint: allow QL004 dev-window view only; per-date cross-sections
+                     FactorModelConfig(min_sector_names=3, min_names=10)).fit()
+    scores = compute_scores(panel, cfg)
+    rep = g2b_report(scores, compute_targets(panel, cfg, scores=scores), fm,
+                     intended=[x for x in intended.split(",") if x], n_placebo=n_placebo, seed=seed)
+    con.print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in rep.items() if k != "attribution"})
+
+
+@app.command()
 def brief(config: str = typer.Option(None), as_of: str = typer.Option(None, help="session to judge against "
           "(YYYY-MM-DD); default: the latest session whose run should be done by now"),
           html: str = typer.Option(None, help="also write a self-contained HTML brief to this path"),

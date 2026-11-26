@@ -84,11 +84,21 @@ class Panel:
     def dollar_volume(self) -> pd.DataFrame:
         return self.field("close") * self.field("volume")
 
+    def _carry(self, new: Panel, t: pd.Timestamp | None = None) -> Panel:
+        """Views keep the point-in-time companions (SPEC-09): the security master and the reference data (cut to
+        what was known at ``t`` when given). Ground truth used by tests (``truth``, ``regimes``) is not carried."""
+        if getattr(self, "secmaster", None) is not None:
+            new.secmaster = self.secmaster
+        ref = getattr(self, "reference", None)
+        if ref is not None:
+            new.reference = ref.as_of(t) if t is not None else ref
+        return new
+
     def as_of(self, t: pd.Timestamp | str) -> Panel:
         """Only rows knowable at time ``t`` (AC-01.1.2)."""
         t = pd.Timestamp(t)
         t = t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
-        return Panel(self._df[self._df["available_at"] <= t])
+        return self._carry(Panel(self._df[self._df["available_at"] <= t]), t)
 
     def between(self, start=None, end=None) -> Panel:
         d = self._df
@@ -96,7 +106,7 @@ class Panel:
             d = d[d["date"] >= pd.Timestamp(start)]
         if end is not None:
             d = d[d["date"] <= pd.Timestamp(end)]
-        return Panel(d)
+        return self._carry(Panel(d))
 
     def __len__(self) -> int:
         return len(self._df)

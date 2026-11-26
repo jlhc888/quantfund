@@ -41,8 +41,7 @@ from quantfund.execution.pretrade import check_orders
 from quantfund.execution.reconcile import ReconReport, reconcile_book
 from quantfund.execution.tca import fill_tca
 from quantfund.live.governance import ApprovalStore, approval_required, check_approval
-from quantfund.pipeline import compute_scores, construction, cost_model, overlay
-from quantfund.portfolio.construction import scores_to_weights
+from quantfund.pipeline import compute_scores, compute_targets, cost_model, overlay
 from quantfund.risk.killswitch import KillLevel, KillSwitch
 from quantfund.risk.rules import RiskContext, default_rules, evaluate_rules
 
@@ -312,8 +311,12 @@ def _run_locked(cfg, panel, broker, as_of, d, state: StateStore, dry_run, force,
 
     # ---- identical strategy + construction code as the backtest
     scores = compute_scores(view, cfg)
-    rets = view.field("close", adjusted=True).pct_change()
-    targets_all = scores_to_weights(scores, rets, construction(cfg), only_dates=pd.DatetimeIndex([as_of]))
+    w_prev = None
+    if cfg.construction.no_trade_band > 0:  # the band compares with the previous CONSTRUCTION target (as the backtest)
+        raw = [e["payload"]["raw_targets"] for e in state.journal.events("decision_computed")
+               if e["payload"].get("raw_targets")]
+        w_prev = pd.Series(raw[-1], dtype=float) if raw else None
+    targets_all = compute_targets(view, cfg, scores=scores, only_dates=pd.DatetimeIndex([as_of]), w_prev=w_prev)
     row = targets_all.loc[as_of]
     eq_hist = pd.concat([state.equity_history(), pd.Series({as_of: nav})])
     ov = overlay(cfg)
@@ -350,8 +353,9 @@ def _run_locked(cfg, panel, broker, as_of, d, state: StateStore, dry_run, force,
         return RunOutcome("dry_run", d, summary)
 
     j = state.journal
+    raw_targets = {k: float(v) for k, v in row.dropna().items() if v} if row.notna().any() else None
     j.append("decision_computed", as_of=d, status=status, gross_multiplier=mult, targets=summary["targets"],
-             orders=summary["orders"], rejected=rejected)
+             orders=summary["orders"], rejected=rejected, raw_targets=raw_targets)
     submit_error = None
     for o in accepted:
         j.append("order_intent", coid=o.client_order_id, symbol=o.symbol, qty=o.signed_qty, ref_price=o.ref_price, as_of=d)

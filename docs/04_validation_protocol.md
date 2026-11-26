@@ -32,7 +32,7 @@ Pass all of:
 * every complex component passes its **knockout test** vs. its simple counterpart (ridge vs GBM, inverse-vol vs optimiser, overlay on/off).
 
 ## G2b — Factor neutralisation (SPEC-10 §10.4)
-Residual IC t_HAC ≥ 2 (or ≥ 50% of raw IC), alpha t_HAC ≥ 2 vs. risk-model factors, Sharpe above the 95th percentile of a same-universe placebo, unintended style exposures within bounds ≥ 95% of rebalances.
+Residual IC t_HAC ≥ 2 (or ≥ 50% of raw IC *when raw IC t_HAC ≥ 2*), alpha t_HAC ≥ 2 vs. risk-model factors, Sharpe above the 95th percentile of a same-universe placebo, unintended style exposures within bounds ≥ 95% of rebalances (bounds presuppose in-solver factor bands, SPEC-12 §12.4). The prereg names the intended factors, which are not neutralised. Run: `uv run quantfund g2b --config <cfg> --intended momentum`.
 
 ## G3 — Robustness — Hands-On ch11, ML4T ch16/19
 * Forensics: no ERROR flags; WARN flags explained in writing.

@@ -89,13 +89,21 @@ def hrp(cov: pd.DataFrame, **_) -> pd.Series:
     return _norm(pd.Series(w, index=cov.index))
 
 
+def _scaled(cov: pd.DataFrame) -> np.ndarray:
+    """Covariance divided by its mean variance. Daily variances are ~1e-4, below SLSQP's default ftol (1e-6),
+    which made the solver stop at its starting point (equal weight) — a SPEC-05 defect found in Phase 4."""
+    S = cov.to_numpy()
+    scale = float(np.mean(np.diag(S)))
+    return S / scale if scale > 0 else S
+
+
 def min_variance(cov: pd.DataFrame, max_weight: float = 1.0, **_) -> pd.Series:
     n = len(cov)
     max_weight = max(max_weight, 1 / n + 1e-9)  # keep the problem feasible
-    S = cov.to_numpy()
+    S = _scaled(cov)
     res = minimize(lambda w: w @ S @ w, np.full(n, 1 / n), jac=lambda w: 2 * S @ w,
                    bounds=[(0, max_weight)] * n, constraints=[{"type": "eq", "fun": lambda w: w.sum() - 1}],
-                   method="SLSQP")
+                   method="SLSQP", options={"ftol": 1e-12, "maxiter": 500})
     return _norm(pd.Series(res.x, index=cov.index))
 
 
@@ -106,9 +114,11 @@ def mean_variance(cov: pd.DataFrame, mu: pd.Series | None = None, risk_aversion:
     n = len(cov)
     max_weight = max(max_weight, 1 / n + 1e-9)
     S, m = cov.to_numpy(), mu.reindex(cov.index).fillna(0).to_numpy()
-    obj = lambda w: -(w @ m - 0.5 * risk_aversion * w @ S @ w)
+    scale = float(np.mean(np.diag(S))) or 1.0  # same objective, rescaled so SLSQP's tolerances bite
+    obj = lambda w: -(w @ m - 0.5 * risk_aversion * w @ S @ w) / scale
     res = minimize(obj, np.full(n, 1 / n), bounds=[(0, max_weight)] * n,
-                   constraints=[{"type": "eq", "fun": lambda w: w.sum() - 1}], method="SLSQP")
+                   constraints=[{"type": "eq", "fun": lambda w: w.sum() - 1}], method="SLSQP",
+                   options={"ftol": 1e-12, "maxiter": 500})
     return _norm(pd.Series(res.x, index=cov.index))
 
 
