@@ -11,7 +11,7 @@
 | Broker | `Broker` protocol with a `PaperBroker`; IB adapter is a documented extension point | Book guidance (Cookbook ch12–14, ML4T ch25) captured in the interface |
 | LLM agents | Typed signal schema + deterministic gate only; no LLM calls in core | "Agents propose, deterministic systems dispose" |
 
-Out of scope for v1 (documented extension points): intraday/LOB data, futures rolls, real broker adapters, feature store, dashboards.
+Out of scope for v1 (documented extension points): intraday/LOB data, futures rolls, real broker adapters, feature store, dashboards. (Dashboards were added later as SPEC-16; see the README system diagram.)
 
 ## 2.2 Layered view
 
