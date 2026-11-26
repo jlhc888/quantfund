@@ -1,0 +1,6 @@
+# LLM training cutoffs (SPEC-13 §13.5). An agent may be EVALUATED only on dates strictly after its model's cutoff;
+# a model missing here is treated as contaminated. Verify each date against the model's published model card
+# before relying on it, and prefer a later (more conservative) date when unsure.
+models:
+  claude-opus-5-5:
+    training_cutoff: "2026-06-30"   # conservative month-end; confirm against the model card

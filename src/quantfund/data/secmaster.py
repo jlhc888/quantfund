@@ -21,7 +21,7 @@ class SecurityMasterError(ValueError):
 def overlap_issues(df: pd.DataFrame) -> list[tuple[str, str]]:
     """Two entities holding the same (id_type, id_value) at the same time is impossible (AC-09.2.3)."""
     out = []
-    end = df["valid_to"].fillna(pd.Timestamp.max)
+    end = df["valid_to"].astype("datetime64[ns]").fillna(pd.Timestamp.max)
     d = df.assign(end_=end).sort_values(["id_type", "id_value", "valid_from"])
     for (t, v), g in d.groupby(["id_type", "id_value"], sort=False):
         prev_end, prev_ent = None, None

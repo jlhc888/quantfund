@@ -67,6 +67,14 @@ uv run quantfund edgar-fetch --kind 13f --ciks 1067983 --since 2015-01-01       
 Datasets are appended (never rewritten) to `data_store/` and every raw response is kept in `data_store/raw/edgar/`.
 Set `data.facts: store` in a config to let strategies read them.
 
+## LLM agents (SPEC-13)
+* Agents only PROPOSE scores (or downgrade-only risk flags); they never size, trade or see risk limits.
+* Register each model's training cutoff in `configs/agents/models.yaml`. An agent is evaluated, locked, approved
+  or promoted only on dates strictly after it; an unregistered model is treated as contaminated.
+* Prompt records (every prompt, answer, parse error, tokens and dollars) are an append-only audit log; backtests
+  replay them instead of re-asking the model. Set a daily `Budget`; when it is spent, items abstain.
+* Live use needs `uv add anthropic` and an Anthropic credential; the read-only MCP tool server needs `uv add mcp`.
+
 ## Kill switch
 | level | effect | who resets |
 |---|---|---|

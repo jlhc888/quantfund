@@ -1,5 +1,28 @@
 # SPEC-13 — Agent layer (LLM research signals)
 
+> **Status:** implemented in Phase 6 (`agents/`: schema, llm, snapshot, cache, runner, grounding, gate, memory,
+> mandate, tools, strategy; `data/evidence.py`; `core/model_registry.py`; `portfolio/overlays.apply_risk_flags`).
+> **Exit criterion met, enforced in code:** an agent strategy cannot be locked, holdout-tested, approved or promoted
+> on any window that starts on or before its model's training cutoff (`configs/agents/models.yaml`; unknown model =
+> contaminated). On all synthetic history every agent score is rejected `CONTAMINATED_BEFORE_CUTOFF`.
+> **Amendments made during implementation:**
+> - **The gate lives in `agents/gate.py`** (re-exported by `signals.agent_gate`), so the agent layer imports only
+>   `core` + L1-L2; a static test enforces this and that nothing in L4-L7 or `research` imports `agents`.
+> - **Model registry is in `core`** so research (lock, holdout) and governance (approval, promotion) enforce the
+>   same rule without importing the agent layer. Strategy names: `agent:{id}@{prompt_version}[+mem]:{model}`.
+> - **The model that actually answered is recorded** (`served_model`): with refusal fallbacks it can differ from the
+>   model requested, and the contamination rule applies to the one that answered.
+> - **AC-13.3.1** holds with dispersion shrinkage off (the default); shrinkage is optional because it changes the
+>   {+0.8, FLAT} → 0.4 identity by design.
+> - **Memory** returns predictions resolved STRICTLY before the decision time; a prediction whose outcome bar is the
+>   decision bar is not yet context.
+> - **Development contamination studies** run with `enforce_cutoff=False` (and `masked=True` for entity masking);
+>   such scores can never reach the ledger as evidence because the lock/holdout/approval checks still apply.
+> - **Optional SDKs are not installed:** the Anthropic adapter (`uv add anthropic`) and the MCP server
+>   (`uv add mcp`) are written against the documented APIs but untested against live services; everything else
+>   runs offline with `MockLLM`.
+> - **`claude-opus-5-5` cutoff** is registered conservatively as 2026-06-30; verify against the model card.
+
 **Extends SPEC-04 §04.6 (agent gate). New package `quantfund/agents/` at L3: may import L1–L2 only; nothing at L4–L7 imports it.**
 **Sources:**
 - **ai-hedge-fund v2:** content-hashed PIT snapshots, the LLM cache as an audit record, abstain on failure, blend and clamp.

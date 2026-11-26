@@ -166,7 +166,8 @@ def ttm(ft: FactTable, field: str, dates, staleness_limit=pd.Timedelta("400D"),
         tl = pd.DataFrame(pts, columns=["at", "v", "end"])
         idx = tl["at"].searchsorted(dt, side="right") - 1
         vals = np.where(idx >= 0, tl["v"].to_numpy()[np.clip(idx, 0, None)], np.nan)
-        ends = pd.to_datetime(np.where(idx >= 0, tl["end"].to_numpy()[np.clip(idx, 0, None)], np.datetime64("NaT")))
+        end_arr = pd.to_datetime(tl["end"]).to_numpy(dtype="datetime64[ns]")
+        ends = pd.DatetimeIndex(np.where(idx >= 0, end_arr[np.clip(idx, 0, None)], np.datetime64("NaT", "ns")))
         fresh = (dates - ends) <= staleness_limit
         out[ent] = np.where(fresh, vals, np.nan)
     return out

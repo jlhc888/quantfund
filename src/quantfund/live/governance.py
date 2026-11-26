@@ -61,8 +61,12 @@ def approval_required(cfg, broker) -> bool:
 
 
 def check_approval(store: ApprovalStore, cfg, broker, now: datetime | None = None,
-                   lifecycle_state=None) -> tuple[bool, str, Approval | None]:
+                   lifecycle_state=None, cutoffs: dict | None = None) -> tuple[bool, str, Approval | None]:
     now = now or datetime.now(UTC)
+    from quantfund.core.model_registry import contamination
+
+    if why := contamination(cfg.strategy, now, cutoffs):  # SPEC-13 §13.5: never trade an agent on pre-cutoff dates
+        return False, f"agent contamination: {why}", None
     a = store.current()
     if a is None:
         return False, "no current approval", None
@@ -94,9 +98,14 @@ PROMOTION_CRITERIA = {
 
 
 def promotion_report(journal_events: list[dict], stage: Mode, backtest_sharpe: float | None = None,
-                     cost_ratio: float | None = None, parity_ok: bool | None = None) -> dict:
-    """Machine-checked inputs for promoting FROM ``stage`` to the next one."""
+                     cost_ratio: float | None = None, parity_ok: bool | None = None, strategy: str = "",
+                     cutoffs: dict | None = None) -> dict:
+    """Machine-checked inputs for promoting FROM ``stage`` to the next one. For an agent strategy, sessions on or
+    before its model's training cutoff are not evidence (SPEC-13 §13.5) and make the report ineligible."""
+    from quantfund.core.model_registry import contamination
+
     done = [e["payload"] for e in journal_events if e["event"] == "run_completed"]
+    contaminated = contamination(strategy, done[0]["as_of"], cutoffs) if done and strategy else None
     navs = np.array([d["nav_after"] for d in done], float)
     rets = navs[1:] / navs[:-1] - 1 if len(navs) > 1 else np.array([])
     live_sharpe = float(rets.mean() / rets.std(ddof=1) * np.sqrt(252)) if len(rets) > 2 and rets.std(ddof=1) > 0 else float("nan")
@@ -112,6 +121,9 @@ def promotion_report(journal_events: list[dict], stage: Mode, backtest_sharpe: f
         checks["parity"] = bool(parity_ok)
     if "max_cost_ratio" in c:
         checks["cost_ratio"] = bool(cost_ratio is not None and cost_ratio <= c["max_cost_ratio"])
+    if (strategy or "").startswith("agent:"):
+        checks["post_cutoff"] = contaminated is None
     return {"stage": stage.value, "sessions": len(done), "live_sharpe": live_sharpe, "realization": realization,
             "incidents": incidents, "recon_breaks": breaks, "cost_ratio": cost_ratio, "checks": checks,
+            "contamination": contaminated,
             "eligible": all(checks.values())}

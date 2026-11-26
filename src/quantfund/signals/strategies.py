@@ -174,6 +174,14 @@ def ownership_breadth(panel: Panel, p: dict) -> pd.DataFrame:
     return _mask(transforms.cs_rank(breadth - breadth.shift(p.get("lag", 63))), _universe(panel, p))
 
 
+def register_agent_strategy(spec, llm, cache, **kw) -> str:
+    """Register an LLM agent variant as strategy ``agent:{id}@{prompt_version}:{model_id}`` (SPEC-13 §13.5)."""
+    from quantfund.agents.strategy import make_agent_strategy
+
+    REGISTRY[spec.strategy_name] = make_agent_strategy(spec, llm, cache, **kw)
+    return spec.strategy_name
+
+
 def get_strategy(name: str) -> StrategyFn:
     if name not in REGISTRY:
         raise KeyError(f"unknown strategy {name!r}; available: {sorted(REGISTRY)}")

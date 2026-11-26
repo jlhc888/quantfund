@@ -148,10 +148,11 @@ def _metric(ledger: Ledger, cs: CandidateSet, metric: str) -> dict[str, float]:
 
 class Lifecycle:
     def __init__(self, root: str | Path, ledger: Ledger, code_rev: Callable[[], str] = git_rev,
-                 dirty: Callable[[], bool] = git_dirty):
+                 dirty: Callable[[], bool] = git_dirty, cutoffs: dict | None = None):
         self.root = Path(root)
         self.journal = Journal(self.root / "lifecycle.jsonl")
         self.ledger, self.code_rev, self.dirty = ledger, code_rev, dirty
+        self.cutoffs = cutoffs  # model -> training cutoff (None: configs/agents/models.yaml)
 
     def _events(self, family: str, event: str) -> list[dict]:
         return [e["payload"] for e in self.journal.events(event) if e["payload"]["family"] == family]
@@ -175,6 +176,16 @@ class Lifecycle:
             raise LifecycleError(f"family {cs.family} is already {self.state(cs.family)}: one lock per family")
         if cs.prereg_hash != prereg.hash():
             raise LifecycleError("candidate set was built under a different prereg")
+        from quantfund.core.model_registry import contamination
+
+        bad = []
+        for tid in cs.trial_ids:  # SPEC-13 §13.5: an agent trial evaluated on pre-cutoff dates measures memory
+            tr = self.ledger.get(tid)
+            why = contamination(tr["config"].get("strategy", ""), tr["eval_window"][0], self.cutoffs)
+            if why:
+                bad.append(f"{tid}: {why}")
+        if bad:
+            raise LifecycleError("contaminated agent trials in the candidate set: " + "; ".join(bad[:3]))
         vals = _metric(self.ledger, cs, prereg.primary_metric)
         best = max(vals, key=vals.get)
         if selected_trial is not None and selected_trial != best:
@@ -201,6 +212,11 @@ class Lifecycle:
             raise LifecycleError("code changed since the lock")
         if config_hash != lk.config_hash or data_hash != lk.data_hash:
             raise LifecycleError("config or data changed since the lock")
+        from quantfund.core.model_registry import contamination
+
+        strat = self.ledger.get(lk.selected_trial)["config"].get("strategy", "")
+        if why := contamination(strat, prereg.holdout_window[0], self.cutoffs):
+            raise LifecycleError(f"holdout refused: {why}")
         if prereg.hash() != lk.prereg_hash:
             raise LifecycleError("prereg changed since the lock")
         self.journal.append("holdout_started", family=family, lock_id=lk.lock_id)  # consumed from here on
