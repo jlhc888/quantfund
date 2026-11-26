@@ -1,9 +1,16 @@
-"""Daily live runner (SPEC-06 §06.8; Hands-On ch17-18, ML4T ch25).
+"""Daily live runner, journal-first (SPEC-06 §06.8 as amended by SPEC-08 §08.1-08.5).
 
-Order of operations (02_architecture §2.5):
-  calendar gate -> idempotency gate -> shutdown check -> preflight (fail closed) -> SAME strategy function
-  as the backtest -> overlay -> targets -> orders -> pre-trade checks -> [dry-run stops here] -> submit ->
-  persist decision -> notify (a notification failure never loses the decision).
+Invariant: no broker side effect without a durable prior record, and no record claiming a side effect
+that did not happen. Per run (contract C6):
+
+  HALT sentinel / calendar / idempotency (keyed on run_completed) / SHUTDOWN
+  -> WriterLock -> journal.validate() -> RECOVERY (resolve every order_intent without a result via
+     broker.get_order) -> ingest new fills -> fill-aware reconciliation -> preflight (fail closed)
+  -> run_started, preflight_completed
+  -> SAME strategy + construction code as the backtest -> overlay -> orders (vs positions + working orders)
+  -> pre-trade checks (working orders reserved) -> [dry run stops here, writes nothing]
+  -> decision_computed -> per order: order_intent -> broker.submit -> order_submitted | order_unknown
+  -> snapshot (atomic) -> run_completed -> decisions.jsonl (derived view) -> notify
 """
 
 from __future__ import annotations
@@ -18,15 +25,18 @@ import pandas as pd
 
 from quantfund.core.calendar import close_time_utc, is_session
 from quantfund.core.config import FundConfig
+from quantfund.core.persist import AtomicJSON, CorruptStateError, Journal, WriterLock
 from quantfund.data.panel import Panel
 from quantfund.data.validate import validate_panel
 from quantfund.execution.broker import Broker
-from quantfund.execution.journal import reconcile
-from quantfund.execution.orders import targets_to_orders
+from quantfund.execution.orders import Fill, targets_to_orders
 from quantfund.execution.pretrade import check_orders
+from quantfund.execution.reconcile import ReconReport, reconcile_book
 from quantfund.pipeline import compute_scores, construction, overlay
 from quantfund.portfolio.construction import scores_to_weights
 from quantfund.risk.killswitch import KillLevel, KillSwitch
+
+TERMINAL_ORDER_EVENTS = ("order_submitted", "order_rejected", "order_abandoned")
 
 
 @dataclass
@@ -46,59 +56,109 @@ class PreflightReport:
 
 @dataclass
 class RunOutcome:
-    status: str  # skipped_non_session | skipped_already_logged | shutdown | halted_preflight | hold | traded | dry_run
+    # skipped_non_session | skipped_already_logged | halt_sentinel | shutdown | halted_corrupt_state |
+    # halted_recovery | halted_preflight | submit_error | hold | flatten | traded | dry_run
+    status: str
     as_of: str
     detail: dict = field(default_factory=dict)
 
 
+def fill_key(f: Fill) -> str:
+    return f"{f.client_order_id}|{f.time}|{f.qty}"
+
+
 class StateStore:
+    """All runner state. The journal is the source of truth; everything else is derived or atomic."""
+
     def __init__(self, root: str | Path):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
-        self.decisions = self.root / "decisions.jsonl"
-        self.positions_file = self.root / "positions.json"
-        self.equity_file = self.root / "equity.jsonl"
+        self.journal = Journal(self.root / "journal.jsonl")
+        self.book = AtomicJSON(self.root / "book.json")  # positions snapshot confirmed at run_completed
+        self.decisions = self.root / "decisions.jsonl"  # human-readable derived view
         self.killswitch = KillSwitch(self.root / "killswitch.json")
+        self.halt_file = self.root / "HALT"
 
-    def logged_dates(self) -> set[str]:
-        if not self.decisions.exists():
-            return set()
-        return {json.loads(line)["as_of"] for line in self.decisions.read_text().splitlines() if line.strip()}
+    # ---- journal views
+    def completed_dates(self) -> set[str]:
+        return {e["payload"]["as_of"] for e in self.journal.events("run_completed")}
+
+    def equity_history(self) -> pd.Series:
+        rows = {pd.Timestamp(e["payload"]["as_of"]): e["payload"]["nav_after"] for e in self.journal.events("run_completed")}
+        return pd.Series(rows, dtype=float).sort_index()
+
+    def pending_intents(self) -> list[dict]:
+        done = {e["payload"]["coid"] for ev in TERMINAL_ORDER_EVENTS + ("order_unknown_resolved",)
+                for e in self.journal.events(ev)}
+        return [e["payload"] for e in self.journal.events("order_intent") if e["payload"]["coid"] not in done]
+
+    def submitted_coids(self) -> set[str]:
+        return {e["payload"]["coid"] for e in self.journal.events("order_submitted")}
+
+    def ingested_fill_keys(self) -> set[str]:
+        return {e["payload"]["key"] for e in self.journal.events("fill")}
+
+    def filled_coids(self) -> set[str]:
+        return {e["payload"]["coid"] for e in self.journal.events("fill")}
+
+    def snapshot(self) -> dict[str, int] | None:
+        got = self.book.load()
+        return got[0]["positions"] if got else None
+
+    def last_positions(self) -> dict[str, int] | None:  # backwards-compatible name
+        return self.snapshot()
 
     def append_decision(self, rec: dict) -> None:
         with self.decisions.open("a") as f:
             f.write(json.dumps(rec, default=str) + "\n")
 
-    def last_positions(self) -> dict[str, int] | None:
-        return json.loads(self.positions_file.read_text()) if self.positions_file.exists() else None
 
-    def save_positions(self, pos: dict[str, int]) -> None:
-        self.positions_file.write_text(json.dumps(pos, sort_keys=True))
-
-    def equity_history(self) -> pd.Series:
-        if not self.equity_file.exists():
-            return pd.Series(dtype=float)
-        rows = [json.loads(line) for line in self.equity_file.read_text().splitlines() if line.strip()]
-        return pd.Series({pd.Timestamp(r["date"]): r["nav"] for r in rows}).sort_index()
-
-    def append_equity(self, date: str, nav: float) -> None:
-        with self.equity_file.open("a") as f:
-            f.write(json.dumps({"date": date, "nav": nav}) + "\n")
+def _journal_fill(state: StateStore, f: Fill, included_in_snapshot: bool) -> None:
+    state.journal.append("fill", key=fill_key(f), coid=f.client_order_id, symbol=f.symbol, qty=f.qty,
+                         price=f.price, commission=f.commission, time=f.time, included_in_snapshot=included_in_snapshot)
 
 
-def preflight(panel: Panel, as_of: pd.Timestamp, broker: Broker, state: StateStore, cfg: FundConfig) -> PreflightReport:
+def recover(state: StateStore, broker: Broker, write: bool = True) -> tuple[bool, list[str]]:
+    """Resolve every order_intent that has no result. Never guess: ask the broker by client_order_id."""
+    notes = []
+    for intent in state.pending_intents():
+        if not broker.is_connected():
+            return False, ["broker unreachable while intents are unresolved"]
+        rec = broker.get_order(intent["coid"])
+        if rec is not None:
+            notes.append(f"{intent['coid']}: found at broker -> submitted (recovered)")
+            if write:
+                state.journal.append("order_submitted", coid=intent["coid"], recovered=True)
+        else:
+            notes.append(f"{intent['coid']}: not at broker -> abandoned")
+            if write:
+                state.journal.append("order_abandoned", coid=intent["coid"])
+    return True, notes
+
+
+def reconcile_state(state: StateStore, broker: Broker, ca_symbols: set[str] = frozenset()) -> tuple[ReconReport | None, list[Fill]]:
+    snap = state.snapshot()
+    seen = state.ingested_fill_keys()
+    new_fills = [f for f in broker.fills() if fill_key(f) not in seen]
+    if snap is None:
+        return None, new_fills  # first run: nothing to reconcile against
+    rep = reconcile_book(snap, new_fills, broker.positions(), {o.client_order_id for o in broker.open_orders()},
+                         state.submitted_coids(), state.filled_coids(), ca_symbols)
+    return rep, new_fills
+
+
+def preflight(panel: Panel, as_of: pd.Timestamp, broker: Broker, state: StateStore, cfg: FundConfig,
+              recon: ReconReport | None = None) -> PreflightReport:
     rep = PreflightReport()
     last = panel.dates[-1] if len(panel) else None
     rep.add("data_fresh", last is not None and last == as_of.normalize(), f"latest bar {last} vs as_of {as_of.date()}")
     q = validate_panel(panel.between(start=as_of - pd.Timedelta(days=400)))
     rep.add("data_valid", q.ok, q.summary())
     rep.add("broker_connected", broker.is_connected(), "")
-    prev = state.last_positions()
-    if prev is None:
-        rep.add("positions_reconcile", True, "first run: no persisted state")
+    if recon is None:
+        rep.add("positions_reconcile", True, "first run: no confirmed snapshot")
     else:
-        breaks = reconcile(prev, broker.positions())
-        rep.add("positions_reconcile", not breaks, f"{len(breaks)} breaks" + (f": {breaks[:3]}" if breaks else ""))
+        rep.add("positions_reconcile", recon.clean, recon.summary())
     lvl = state.killswitch.level
     rep.add("kill_switch", lvl in (KillLevel.CLEAR, KillLevel.FLATTEN), f"level={lvl.name}")
     rep.add("config_hash", True, cfg.config_hash())
@@ -119,22 +179,55 @@ def run_daily(
     d = str(as_of.date())
     state = StateStore(cfg.state_dir)
 
+    if state.halt_file.exists():  # out-of-band stop that works when everything else is broken
+        return RunOutcome("halt_sentinel", d)
     if not force and not is_session(as_of):
         return RunOutcome("skipped_non_session", d)
-    if not force and d in state.logged_dates():
-        return RunOutcome("skipped_already_logged", d)
-    if state.killswitch.level >= KillLevel.SHUTDOWN:
-        return RunOutcome("shutdown", d, state.killswitch.status())
+    try:
+        state.journal.validate()
+        if not force and d in state.completed_dates():
+            return RunOutcome("skipped_already_logged", d)
+        if state.killswitch.level >= KillLevel.SHUTDOWN:
+            return RunOutcome("shutdown", d, state.killswitch.status())
+    except CorruptStateError as e:
+        printer(f"CORRUPT STATE: {e}")
+        return RunOutcome("halted_corrupt_state", d, {"error": str(e)})
+
+    if dry_run:  # read-only: no lock, no journal writes
+        return _run_locked(cfg, panel, broker, as_of, d, state, True, force, notifier, printer)
+    with WriterLock(state.root):
+        return _run_locked(cfg, panel, broker, as_of, d, state, False, force, notifier, printer)
+
+
+def _run_locked(cfg, panel, broker, as_of, d, state: StateStore, dry_run, force, notifier, printer) -> RunOutcome:
+    write = not dry_run
+    ok, notes = recover(state, broker, write=write)
+    if not ok:
+        printer("RECOVERY BLOCKED: " + "; ".join(notes))
+        return RunOutcome("halted_recovery", d, {"notes": notes})
 
     view = panel.as_of(close_time_utc(as_of) + pd.Timedelta(hours=2))  # everything known by the run time
-    report = preflight(view, as_of, broker, state, cfg)
+    adj = view.field("adj_factor")
+    ca = set(adj.columns[(adj.diff().abs().iloc[-1:] > 0).any()]) if len(adj) > 1 else set()
+    recon, new_fills = reconcile_state(state, broker, ca)
+    report = preflight(view, as_of, broker, state, cfg, recon)
     base = {"as_of": d, "config_hash": cfg.config_hash(), "strategy": cfg.strategy, "version": cfg.version,
-            "forced": force, "run_at": datetime.now(UTC).isoformat(),
-            "preflight": [list(c) for c in report.checks]}
+            "forced": force, "run_at": datetime.now(UTC).isoformat(), "preflight": [list(c) for c in report.checks]}
+
+    if write:
+        for f in new_fills:
+            if recon is None or f not in recon.unexplained_fills:
+                _journal_fill(state, f, included_in_snapshot=False)
+        state.journal.append("run_started", as_of=d, config_hash=base["config_hash"], forced=force)
+        state.journal.append("preflight_completed", as_of=d, ok=report.ok, checks=base["preflight"])
 
     if not report.ok:
-        outcome = RunOutcome("halted_preflight", d, {"preflight": str(report)})
-        if not dry_run:
+        outcome = RunOutcome("halted_preflight", d, {"preflight": str(report), "recon": recon.summary() if recon else ""})
+        if write:
+            if recon is not None and not recon.clean:
+                state.journal.append("recon_break", as_of=d, summary=recon.summary(),
+                                     breaks=[list(b) for b in recon.position_breaks])
+            state.journal.append("run_halted", as_of=d, reason="preflight")
             state.append_decision({**base, "status": outcome.status})
         _notify(notifier, f"[{cfg.name}] {d} HALTED preflight\n{report}")
         printer(f"PREFLIGHT FAILED\n{report}")
@@ -156,19 +249,22 @@ def run_daily(
     mult = ov(eq_hist[~eq_hist.index.duplicated(keep="last")]) if ov else 1.0
 
     if kill == KillLevel.FLATTEN:
-        target = pd.Series(0.0, index=close.index)
-        status = "flatten"
+        target, status = pd.Series(0.0, index=close.index), "flatten"
     elif row.isna().all():
-        target = None
-        status = "hold"
+        target, status = None, "hold"
     else:
-        target = row.fillna(0.0) * mult
-        status = "trade"
+        target, status = row.fillna(0.0) * mult, "trade"
 
+    # orders are deltas vs the REACHABLE book: positions + still-working orders (no re-placing after a crash)
+    open_orders = broker.open_orders()
+    effective = dict(broker.positions())
+    for o in open_orders:
+        effective[o.symbol] = effective.get(o.symbol, 0) + o.remaining_signed_qty
     orders, checks = [], []
     if target is not None:
-        orders = targets_to_orders(target, broker.positions(), close, nav, cfg.strategy, d, cfg.version)
-        checks = check_orders(orders, broker.positions(), close, nav, cfg.limits, kill)
+        orders = targets_to_orders(target, effective, close, nav, cfg.strategy, d, cfg.version)
+        checks = check_orders(orders, broker.positions(), close, nav, cfg.limits, kill, open_orders=open_orders,
+                              seen_ids=state.submitted_coids())  # a coid is never reused for a new quantity
     accepted = [c.order for c in checks if c.accepted]
     rejected = [{"symbol": c.order.symbol, "qty": c.order.signed_qty, "reason": c.reason} for c in checks if not c.accepted]
 
@@ -181,12 +277,35 @@ def run_daily(
         printer(json.dumps({**base, **summary}, indent=2, default=str))
         return RunOutcome("dry_run", d, summary)
 
+    j = state.journal
+    j.append("decision_computed", as_of=d, status=status, gross_multiplier=mult, targets=summary["targets"],
+             orders=summary["orders"], rejected=rejected)
+    submit_error = None
     for o in accepted:
-        broker.submit(o)
-    state.save_positions(broker.positions())
+        j.append("order_intent", coid=o.client_order_id, symbol=o.symbol, qty=o.signed_qty, ref_price=o.ref_price, as_of=d)
+        try:
+            broker.submit(o)
+        except Exception as e:  # unknown outcome: never retry blindly, resolve via get_order next run
+            j.append("order_unknown", coid=o.client_order_id, error=repr(e))
+            submit_error = repr(e)
+            break
+        j.append("order_submitted", coid=o.client_order_id)
+
+    # confirm the book: journal fills already reflected in the snapshot, then save it atomically
+    seen = state.ingested_fill_keys()
+    for f in broker.fills():
+        if fill_key(f) not in seen:
+            _journal_fill(state, f, included_in_snapshot=True)
+    snap = broker.positions()
+    state.book.save({"positions": snap, "as_of": d})
     nav_after = broker.nav() if hasattr(broker, "nav") else broker.cash()
-    state.append_equity(d, nav_after)
-    state.append_decision({**base, **summary, "nav_after": nav_after})  # BEFORE notifying
+    if submit_error:
+        j.append("run_halted", as_of=d, reason="submit_error", error=submit_error)
+        state.append_decision({**base, **summary, "status": "submit_error", "error": submit_error})
+        _notify(notifier, f"[{cfg.name}] {d} SUBMIT ERROR: {submit_error}")
+        return RunOutcome("submit_error", d, {**summary, "error": submit_error})
+    j.append("run_completed", as_of=d, nav_after=nav_after, n_orders=len(accepted), positions=snap)
+    state.append_decision({**base, **summary, "nav_after": nav_after})  # derived view, BEFORE notifying
     _notify(notifier, f"[{cfg.name}] {d} {status}: {len(accepted)} orders, {len(rejected)} rejected, NAV {nav_after:,.0f}")
     return RunOutcome("traded" if accepted else status, d, summary)
 

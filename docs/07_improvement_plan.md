@@ -37,6 +37,7 @@ Two of the six reviewers compared the repos against our code and found real bugs
 | D3 | State files written with `write_text` (non-atomic), no writer lock. | A crash mid-write truncates JSON; two runners (cron overlap) can interleave writes. | ml4t-live `_atomic_write`, `flock` | SPEC-08 §08.1 |
 | D4 | Preflight reconciles *persisted positions* vs *broker positions*. | With a real broker orders fill **overnight**, so tomorrow every traded name mismatches → guaranteed false halt on day 2. The paper broker fills instantly, which hid it. Correct identity: `expected = last_snapshot + fills_since`. | ml4t-live reconciliation report | SPEC-08 §08.3 |
 | D5 | Pre-trade checks ignore working orders; backtester fills any size (even several × ADV). | Limits apply to the book that *could* exist once open orders fill. 100% fills of illiquid orders overstate capacity and Sharpe exactly where cross-sectional alpha concentrates (small names). | ml4t-live reservations; qlib volume threshold | SPEC-08 §08.5, §08.6 |
+| D6 | `rebalance_dates` treated the last date *present in the data* as the period end. Found during Phase 0. | In the live runner the panel always ends today, so every day looked like month-end and a monthly strategy rebalanced daily. Backtest/live parity broke silently. | Phase 0 end-to-end CLI run | SPEC-08 (calendar-based: the next session falls in a new period) |
 
 Errata closed: the *Options Pricing* book repo's current code prints **our** corrected values (C=47.13/P=15.54; charm −0.102083/−0.111983), confirming the printed book values were transcription/sign errors (D-review §2.3).
 
@@ -81,7 +82,7 @@ Phases are ordered by §7.1. Each phase ends with its specs' acceptance tests pa
 
 | Phase | Content | Specs | Effort | Exit criterion |
 |---|---|---|---|---|
-| **0. Correctness** | D1–D5 fixes: uniqueness interval; intent journal + atomic state + writer lock; fill-aware reconciliation; pending-order reservations; participation cap | 11.1, 08.1, 08.3, 08.5, 08.6 | M | Crash-point property test passes; overnight-fill scenario is clean; existing 127 tests still pass |
+| **0. Correctness** ✅ done | D1–D6 fixes: uniqueness interval; intent journal + atomic state + writer lock; fill-aware reconciliation; pending-order reservations; participation cap | 11.1, 08.1, 08.3, 08.5, 08.6 | M | Crash-point property test passes; overnight-fill scenario is clean; existing 127 tests still pass |
 | **1. Measurement** | G1 extensions (uniqueness, capacity, IC tripwires, naive vs HAC), random-control baseline, leak linter, effective-K DSR, PBO, reality check, holdout lock, artifact lineage | SPEC-11 | M | PBO on 200 noise variants ≈ 0.5; second holdout run refused |
 | **2. Operations** | Broker protocol v2 + contract tests; execution modes & approvals; risk rules; parity replay; TCA report; fault-injecting paper venue | SPEC-08 | M–L | Parity replay: daily-return corr > 0.999 over 500 sessions in CI |
 | **3. PIT data** | FactTable (C5); TET fetchers with raw archive; security master; reference/classification data; cross-source + canaries; mutation-tested validators; EDGAR client & timing | SPEC-09 | L | Restatement test: original value used before the amendment's acceptance |

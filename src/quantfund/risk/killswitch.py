@@ -11,6 +11,8 @@ from datetime import UTC, datetime
 from enum import IntEnum
 from pathlib import Path
 
+from quantfund.core.persist import AtomicJSON
+
 
 class KillLevel(IntEnum):
     CLEAR = 0
@@ -27,9 +29,8 @@ class KillSwitch:
         self.audit_path = self.path.with_suffix(".audit.jsonl")
 
     def _read(self) -> dict:
-        if not self.path.exists():
-            return {"level": 0, "reason": "", "since": None}
-        return json.loads(self.path.read_text())
+        # AtomicJSON: a torn/tampered latch raises CorruptStateError (fail closed, never silently reset)
+        return AtomicJSON(self.path).read({"level": 0, "reason": "", "since": None})
 
     @property
     def level(self) -> KillLevel:
@@ -52,12 +53,12 @@ class KillSwitch:
         cur = self.level
         new = max(cur, KillLevel(level))  # never downgrade by tripping
         now = datetime.now(UTC).isoformat()
-        self.path.write_text(json.dumps({"level": int(new), "reason": reason, "since": now, "by": by}))
+        AtomicJSON(self.path).save({"level": int(new), "reason": reason, "since": now, "by": by})
         self._audit({"event": "trip", "level": new.name, "reason": reason, "by": by, "at": now})
 
     def reset(self, operator: str, reason: str) -> None:
         if not operator or not reason:
             raise ValueError("reset requires operator and reason")
         now = datetime.now(UTC).isoformat()
-        self.path.write_text(json.dumps({"level": 0, "reason": "", "since": None}))
+        AtomicJSON(self.path).save({"level": 0, "reason": "", "since": None})
         self._audit({"event": "reset", "by": operator, "reason": reason, "at": now})

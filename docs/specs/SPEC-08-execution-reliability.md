@@ -186,7 +186,8 @@ Order of operations per symbol: clip to participation, then the cash/margin chec
 `BacktestResult` gains `unfilled` (date × symbol) and `participation` (filled / ADV).
 * **AC-08.6.1** An order of 3× ADV with cap 0.1 fills over at least 30 sessions under carry, and fills only on day 1 under drop, with the rest recorded in `missed`.
 * **AC-08.6.2** `max_participation=None` reproduces current results exactly.
-* **AC-08.6.3** Sharpe is non-increasing in AUM along a capacity sweep.
+* **AC-08.6.3 (revised after implementation).** Without a cap, Sharpe is non-increasing in AUM. With a cap, the implementation gap is non-decreasing in AUM: unfilled notional divided by NAV, mean over days.
+  *Finding:* with the cap on, realised Sharpe can *rise* with AUM. The cap forces slow execution, which costs almost nothing for a persistent signal and avoids impact: synthetic momentum went from 0.57 at $1M to 0.67 at $10B. So realised Sharpe is not a capacity measure once fills are capped; capacity reports must show the implementation gap. The effect is recorded as a research lead for SPEC-12 §12.7 (no-trade bands / partial rebalancing).
 * **AC-08.6.4** ADV uses only data ≤ t (extends the AC-06.1.2 oracle).
 
 ## 08.7 Backtest ⇄ live parity replay (`live/replay.py`, CLI `quantfund replay`)

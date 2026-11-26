@@ -28,7 +28,7 @@ from quantfund.live import run_daily
 from quantfund.risk.killswitch import KillLevel, KillSwitch
 from quantfund.risk.limits import RiskLimits
 
-ZC = BacktestConfig(cost_model=ZERO_COST, fractional=True, borrow_bps_annual=0.0)
+ZC = BacktestConfig(cost_model=ZERO_COST, fractional=True, borrow_bps_annual=0.0, max_participation=None)
 
 
 def _panel_from(open_, close):
@@ -233,7 +233,7 @@ def live_setup(tmp_path):
     from quantfund.pipeline import load_panel
 
     panel = load_panel(cfg)
-    broker = PaperBroker(cfg.initial_capital, state_path=tmp_path / "state" / "paper.json")
+    broker = PaperBroker(cfg.initial_capital, state_path=tmp_path / "paper.json", fill_mode="immediate")
     return cfg, panel, broker
 
 

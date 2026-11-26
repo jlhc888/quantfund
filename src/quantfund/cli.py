@@ -116,8 +116,16 @@ def run_daily_cmd(config: str = typer.Option(None), as_of: str = typer.Option(No
 
     cfg = _cfg(config)
     panel = load_panel(cfg)
-    broker = PaperBroker(cfg.initial_capital, cost_model(cfg), state_path=Path(cfg.state_dir) / "paper_broker.json")
+    broker = PaperBroker(cfg.initial_capital, cost_model(cfg), state_path=Path(cfg.state_dir) / "paper_broker.json",
+                         fill_mode="next_open")
     d = as_of or str(panel.dates[-1].date())
+    import pandas as pd
+
+    day = pd.Timestamp(d)
+    if broker.open_orders() and not dry_run and day in panel.dates:
+        # paper venue: yesterday's market-on-open orders fill at today's open, before today's run
+        filled = broker.settle(panel.field("open").loc[day].dropna().to_dict(), ts=f"{d}T14:30:00+00:00")
+        con.print(f"settled {len(filled)} working orders at the {d} open")
     out = run_daily(cfg, panel, broker, d, dry_run=dry_run, force=force)
     con.print(f"[bold]{out.status}[/bold] {out.as_of}")
     if out.detail and not dry_run:

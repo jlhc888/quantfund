@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Literal
 
 import numpy as np
 import pandas as pd
@@ -40,6 +41,9 @@ class BacktestConfig:
     vol_window: int = 21
     delist_haircut: float = 0.0
     min_trade_notional: float = 0.0
+    # SPEC-08 §08.6: fills capped at a share of trailing (<= t) ADV in shares; None = unlimited (legacy)
+    max_participation: float | None = 0.10
+    residual_policy: Literal["carry", "drop"] = "carry"
 
 
 @dataclass
@@ -55,6 +59,8 @@ class BacktestResult:
     missed: pd.DataFrame
     gross_multiplier: pd.Series
     config: BacktestConfig
+    unfilled: pd.DataFrame | None = None  # residual shares not filled because of the participation cap
+    participation: pd.DataFrame | None = None  # |filled shares| / trailing ADV shares
 
     def summary(self, benchmark: pd.Series | None = None) -> dict:
         from quantfund.backtest.metrics import performance
@@ -80,10 +86,12 @@ def run_backtest(
     adj_close = c * adj
     sigma = np.log(adj_close / adj_close.shift(1)).rolling(config.vol_window, min_periods=5).std()
     adv = (c * vol_sh).rolling(config.adv_window, min_periods=5).mean()
+    adv_sh = vol_sh.rolling(config.adv_window, min_periods=1).mean()  # shares; known at close t
 
     O, A = o.to_numpy(float), adj.to_numpy(float)
     C_ff = c.ffill().to_numpy(float)
     SIG, ADV, TGT = sigma.to_numpy(float), adv.to_numpy(float), tgt.to_numpy(float)
+    ADVSH = adv_sh.to_numpy(float)
     last_valid = np.array([c[s].last_valid_index() for s in syms], dtype=object)
     last_idx = np.array([dates.get_loc(d) if d is not None else -1 for d in last_valid])
 
@@ -97,6 +105,11 @@ def run_backtest(
     pos_hist = np.zeros((T, N))
     trades, missed = [], []
     cm = config.cost_model
+    cap = config.max_participation
+    carry_active = np.zeros(N, dtype=bool)
+    carry_desired = np.zeros(N)
+    unfilled_hist = np.zeros((T, N))
+    part_hist = np.zeros((T, N))
 
     for k in range(T):
         if k > 0:
@@ -114,18 +127,39 @@ def run_backtest(
                 shares[dl] = 0.0
             # 3) execute yesterday's decision at today's open
             row = TGT[k - 1]
-            if np.isfinite(row).any():
+            new_target = bool(np.isfinite(row).any())
+            if new_target or carry_active.any():
                 px_open = np.where(np.isfinite(O[k]), O[k], np.nan)
                 val_px = np.where(np.isfinite(px_open), px_open, C_ff[k - 1])
                 nav_open = cash + np.nansum(shares * np.nan_to_num(val_px))
-                m = overlay(pd.Series(eq[:k], index=dates[:k])) if overlay is not None else 1.0
-                mult[k - 1] = m
-                w = np.nan_to_num(row) * m
                 tradable = np.isfinite(px_open) & (px_open > 0)
-                desired = np.where(tradable, w * nav_open / np.where(tradable, px_open, 1.0), shares)
-                if not config.fractional:
-                    desired = np.trunc(desired / config.lot) * config.lot
+                if new_target:  # a new decision always overrides any carried residual
+                    m = overlay(pd.Series(eq[:k], index=dates[:k])) if overlay is not None else 1.0
+                    mult[k - 1] = m
+                    w = np.nan_to_num(row) * m
+                    desired = np.where(tradable, w * nav_open / np.where(tradable, px_open, 1.0), shares)
+                    if not config.fractional:
+                        desired = np.trunc(desired / config.lot) * config.lot
+                    carry_desired = desired.copy()
+                else:  # carry day: keep working towards the last decision's residual only
+                    desired = np.where(carry_active, carry_desired, shares)
                 delta = np.where(tradable, desired - shares, 0.0)
+                if cap is not None:  # SPEC-08 §08.6: clip first, then cash, then lot rounding
+                    limit = cap * np.nan_to_num(ADVSH[k - 1], nan=0.0)
+                    clipped = np.clip(delta, -limit, limit)
+                    if not config.fractional:
+                        clipped = np.trunc(clipped / config.lot) * config.lot
+                    residual = delta - clipped
+                    if config.residual_policy == "drop":
+                        for j in np.where(residual != 0)[0]:
+                            missed.append((dates[k], syms[j], float(residual[j]), "participation_cap"))
+                        carry_active[:] = False
+                    else:
+                        carry_active = (residual != 0) & tradable
+                    unfilled_hist[k] = residual
+                    delta = clipped
+                else:
+                    carry_active[:] = False
                 notional = np.abs(delta) * np.nan_to_num(px_open)
                 delta[notional < max(config.min_trade_notional, 1e-9)] = 0.0
                 wants_trade = (np.abs(np.nan_to_num(row)) > 0) | (shares != 0)
@@ -148,6 +182,8 @@ def run_backtest(
                 tc = cost_s + cost_b
                 cash = cash_after_sells - (buys * px).sum() - cost_b.sum()
                 shares = shares + delta
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    part_hist[k] = np.where(ADVSH[k - 1] > 0, np.abs(delta) / ADVSH[k - 1], 0.0)
                 costs_arr[k] = tc.sum()
                 turn[k] = 0.5 * (np.abs(delta) * px).sum() / nav_open if nav_open > 0 else 0.0
                 for j in np.where(delta != 0)[0]:
@@ -172,4 +208,6 @@ def run_backtest(
         equity=equity, returns=rets, gross_returns=gross, costs=costs,
         turnover=pd.Series(turn, index=dates, name="turnover"), positions=positions, weights=weights,
         trades=trades_df, missed=missed_df, gross_multiplier=pd.Series(mult, index=dates).dropna(), config=config,
+        unfilled=pd.DataFrame(unfilled_hist, index=dates, columns=syms),
+        participation=pd.DataFrame(np.nan_to_num(part_hist), index=dates, columns=syms),
     )

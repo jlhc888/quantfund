@@ -54,6 +54,11 @@ def previous_session(day: str | pd.Timestamp) -> pd.Timestamp:
     return (d - _BDAY) if not is_session(d) else d
 
 
+def next_session(day: str | pd.Timestamp) -> pd.Timestamp:
+    """First trading session strictly after ``day``."""
+    return pd.Timestamp(day).normalize() + _BDAY
+
+
 def close_time_utc(day: pd.Timestamp, lag_minutes: int = 15) -> pd.Timestamp:
     """16:00 New York + lag, in UTC (DST-aware)."""
     local = pd.Timestamp(day.date()).tz_localize("America/New_York") + pd.Timedelta(hours=16, minutes=lag_minutes)

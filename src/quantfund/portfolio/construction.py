@@ -35,12 +35,19 @@ class ConstructionConfig:
 
 
 def rebalance_dates(dates: pd.DatetimeIndex, freq: str) -> pd.DatetimeIndex:
-    """Last session of each period (decision at that close)."""
-    if freq == "daily":
+    """Last session of each period (decision at that close).
+
+    A date is a rebalance date iff the NEXT TRADING SESSION (from the exchange calendar, not from the data)
+    falls in a different period. Using "last date present in the data" would make the final day of any
+    truncated panel look like a period end — in the live runner that is every day (defect D6).
+    """
+    if freq == "daily" or len(dates) == 0:
         return dates
-    s = pd.Series(dates, index=dates)
-    key = dates.to_period("W" if freq == "weekly" else "M")
-    return pd.DatetimeIndex(s.groupby(key).max().values)
+    from quantfund.core.calendar import next_session
+
+    per = "W" if freq == "weekly" else "M"
+    nxt = pd.DatetimeIndex([*dates[1:], next_session(dates[-1])])
+    return dates[dates.to_period(per) != nxt.to_period(per)]
 
 
 def _leg_weights(names, returns_window, cfg: ConstructionConfig) -> pd.Series:

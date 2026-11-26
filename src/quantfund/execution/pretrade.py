@@ -35,9 +35,15 @@ def check_orders(
     kill_level: KillLevel = KillLevel.CLEAR,
     price_age_days: pd.Series | None = None,
     seen_ids: set[str] | None = None,
+    open_orders: list | tuple = (),
 ) -> list[CheckResult]:
+    """Limits apply to the REACHABLE book (SPEC-08 §08.5): positions plus the remaining quantity of every
+    working order. Working orders are reserved before the new basket is evaluated."""
     seen = set(seen_ids or ())
     pos = {k: int(v) for k, v in positions.items()}
+    for wo in open_orders:  # reservation: remaining qty of working orders counts against every limit
+        pos[wo.symbol] = pos.get(wo.symbol, 0) + int(wo.remaining_signed_qty)
+        seen.add(wo.client_order_id)
     results: list[CheckResult] = []
 
     def weights_after(p: dict[str, int]) -> pd.Series:

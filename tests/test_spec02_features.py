@@ -6,7 +6,7 @@ import pytest
 from conftest import make_gbm
 
 from quantfund.features import fracdiff, momentum, regimes, relative, transforms, volatility
-from quantfund.labels import forward_open_returns, triple_barrier, uniqueness_weights
+from quantfund.labels import effective_sample_size, forward_open_returns, triple_barrier, uniqueness_weights
 
 
 def _ohlc(panel):
@@ -106,14 +106,32 @@ def test_ac_02_6_1_fracdiff_limits():
     assert 0.0 <= fracdiff.min_d_stationary(np.log(x)) <= 1.0
 
 
-def test_ac_02_7_1_uniqueness_weights():
+def _ends(idx, h):
+    n = len(idx)
+    return pd.Series([idx[i + h] if i + h < n else pd.NaT for i in range(n)], index=idx)
+
+
+def test_ac_02_7_2_one_day_labels_are_unique():
+    """Regression for defect D1: consecutive 1-day labels do not overlap (life = (s, s+1])."""
     idx = pd.bdate_range("2021-01-01", periods=50)
-    non_overlap = pd.Series([idx[i] for i in range(50)], index=idx)  # each label ends same bar
-    assert np.allclose(uniqueness_weights(non_overlap).dropna(), 1.0)
-    h = 5
-    ends = pd.Series([idx[min(i + h - 1, 49)] for i in range(50)], index=idx)
-    w = uniqueness_weights(ends)
-    assert abs(w.iloc[10:40].mean() - 1 / h) < 0.02
+    w = uniqueness_weights(_ends(idx, 1)).dropna()
+    assert np.allclose(w, 1.0) and len(w) == 49
+    assert effective_sample_size(_ends(idx, 1)) == pytest.approx(49.0)
+
+
+def test_ac_02_7_3_fixed_horizon_mean_weight():
+    idx = pd.bdate_range("2021-01-01", periods=300)
+    for h in (2, 5, 21):
+        w = uniqueness_weights(_ends(idx, h))
+        assert abs(w.iloc[50:200].mean() - 1 / h) / (1 / h) < 0.01
+
+
+def test_ac_02_7_4_back_to_back_labels():
+    idx = pd.bdate_range("2021-01-01", periods=40)
+    starts = idx[::5][:-1]
+    ends = pd.Series(idx[5::5][: len(starts)], index=starts).reindex(idx)
+    w = uniqueness_weights(ends).dropna()
+    assert np.allclose(w, 1.0) and len(w) == len(starts)
 
 
 def test_triple_barrier_labels_and_timing():

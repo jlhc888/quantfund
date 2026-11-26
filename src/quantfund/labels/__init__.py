@@ -62,14 +62,26 @@ def triple_barrier(
 
 
 def uniqueness_weights(t_end: pd.Series) -> pd.Series:
-    """Average uniqueness of overlapping labels: u_i = mean over life of 1/concurrency."""
+    """Average uniqueness of overlapping labels (SPEC-11 §11.1).
+
+    A label anchored at bar s with end bar e earns the returns of bars (s, e] — the anchor bar's
+    return is already known at decision time — so concurrency is counted over (s, e], never [s, e].
+    u_i = mean over (s_i, e_i] of 1 / c_t, where c_t = number of labels whose life contains bar t.
+    Labels with e <= s have no life and get NaN.
+    """
     idx = t_end.index
     pos = pd.Series(np.arange(len(idx)), index=idx)
     valid = t_end.dropna()
     start = pos[valid.index].to_numpy()
     end = pos.reindex(valid.values).to_numpy()
     conc = np.zeros(len(idx))
-    for s, e in zip(start, end):
-        conc[s : e + 1] += 1
-    w = np.array([np.mean(1.0 / conc[s : e + 1]) for s, e in zip(start, end)])
+    for s, e in zip(start, end, strict=True):
+        if e > s:
+            conc[s + 1 : e + 1] += 1
+    w = np.array([np.mean(1.0 / conc[s + 1 : e + 1]) if e > s else np.nan for s, e in zip(start, end, strict=True)])
     return pd.Series(w, index=valid.index).reindex(idx)
+
+
+def effective_sample_size(t_end: pd.Series) -> float:
+    """N_eff = sum of uniqueness weights (ML4T ch7)."""
+    return float(uniqueness_weights(t_end).sum())
