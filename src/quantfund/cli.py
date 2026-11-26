@@ -367,6 +367,61 @@ def status(config: str = typer.Option(None)):
 
 
 @app.command()
+def brief(config: str = typer.Option(None), as_of: str = typer.Option(None, help="session to judge against "
+          "(YYYY-MM-DD); default: the latest session whose run should be done by now"),
+          html: str = typer.Option(None, help="also write a self-contained HTML brief to this path"),
+          json_out: bool = typer.Option(False, "--json", help="print the brief as JSON (for a watchdog)"),
+          no_data: bool = typer.Option(False, "--no-data", help="skip market data (freshness, costs, exposure)"),
+          check: bool = typer.Option(False, help="exit code 1 if any item needs action"),
+          qualification: str = "reports/qualification.json"):
+    """Operator daily brief (SPEC-15): one ranked, read-only list of what needs a human now."""
+    import json
+
+    from quantfund.live.brief import Severity, build_brief, render_html
+    from quantfund.pipeline import load_panel
+
+    cfg = _cfg(config)
+    panel = None if no_data else load_panel(cfg)
+    b = build_brief(cfg, panel=panel, as_of=as_of, config_path=config, qualification_path=qualification)
+    if html:
+        Path(html).parent.mkdir(parents=True, exist_ok=True)
+        Path(html).write_text(render_html(b))
+    if json_out:
+        print(json.dumps(b.to_dict(), indent=2, default=str))
+    else:
+        style = {Severity.ACT: "bold red", Severity.WATCH: "yellow", Severity.INFO: "cyan", Severity.OK: "green"}
+        label = {Severity.ACT: "ACT", Severity.WATCH: "WATCH", Severity.INFO: "INFO", Severity.OK: "OK"}
+        k = b.kpis
+        con.print(f"[bold]Daily brief[/bold] · {b.strategy} {b.version} · session {b.as_of.date()} · "
+                  f"config {b.config_hash}")
+        nums = []
+        if "nav" in k:
+            nums += [f"NAV {k['nav']:,.0f}", f"day {k['day_ret']:+.2%}", f"drawdown {k['drawdown']:+.2%}"]
+        nums += [f"{k.get('sessions', 0)} sessions", f"{k.get('working_orders', 0)} working orders"]
+        if "gross" in k:
+            nums += [f"gross {k['gross']:.0%}", f"net {k['net']:+.0%}"]
+        con.print(" · ".join(nums))
+        con.print("[bold]" + " · ".join(f"{n} {s}" for s, n in b.counts.items() if n) + "[/bold]")
+        for title, sevs in (("Action queue", (Severity.ACT, Severity.WATCH)), ("Context", (Severity.INFO,)),
+                            ("Checked and fine", (Severity.OK,))):
+            items = b.by_severity(*sevs)
+            con.print(f"\n[bold underline]{title}[/bold underline]")
+            if not items:
+                con.print("  nothing needs attention")
+            for i in items:
+                con.print(f"  [{style[i.severity]}]{label[i.severity]:<5}[/] [dim]{i.area:<10}[/dim] {i.title}",
+                          highlight=False)
+                if i.detail:
+                    con.print(f"        [dim]{i.detail}[/dim]", highlight=False)
+                if i.command:
+                    con.print(f"        → {i.command}", markup=False, highlight=False)
+        if html:
+            con.print(f"\nHTML brief written to {html}")
+    if check and b.worst >= Severity.ACT:
+        raise typer.Exit(1)
+
+
+@app.command()
 def options(S: float = 100, K: float = 105, T: float = 1.0, r: float = 0.05, sigma: float = 0.2, q: float = 0.01):
     """Price a vanilla option with BSM, CRR and MC, and print Greeks."""
     from quantfund.options import bsm, montecarlo, trees

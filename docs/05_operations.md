@@ -6,8 +6,18 @@
 | 21:15–23:59 | post-close run | `cd <repo> && uv run quantfund run-daily --config configs/live.yaml` |
 | next session open | fills arrive → journal + reconcile | (broker adapter; paper broker does this inline) |
 | hourly | watchdog: alert if no `decisions.jsonl` entry for the last session by 00:30 UTC | external (separate host) |
+| 00:30 and before the open | operator daily brief (read-only; exit 1 if anything needs action) | `uv run quantfund brief --config configs/live.yaml --html reports/brief.html --check` |
 
 Never put `--force` in a scheduled command. Run from repo root (relative paths).
+
+## Daily brief (SPEC-15)
+One read-only command ranks everything that needs a human: **ACT** (trading is blocked or wrong), **WATCH** (will
+become ACT if ignored), **INFO**, **OK**. Each problem names its next command. It never takes the writer lock or
+writes state, so it is safe to run at any time, including from the watchdog host (`--json`, `--check`).
+```bash
+uv run quantfund brief --config configs/live.yaml --html reports/brief.html
+```
+Use `--as-of YYYY-MM-DD` to judge a historical/synthetic book against its own last session.
 
 ## Promotion workflow (SPEC-08 §08.4, §08.10)
 ```bash
