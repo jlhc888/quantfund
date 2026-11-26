@@ -72,3 +72,27 @@ def barrier_mc(S, K, T, r, sigma, barrier, q=0.0, kind="call", direction="up", n
 
 def bs_reference(S, K, T, r, sigma, q=0.0, kind="call"):
     return float(bsm.price(S, K, T, r, sigma, q, kind))
+
+
+def heston_mc(model, F: float, K: float, T: float, DF: float, kind: str = "call", n_paths: int = 100_000,
+              n_steps: int = 200, seed: int = 0) -> tuple[float, float]:
+    """Heston by full-truncation Euler (Lord, Koekkoek & van Dijk 2010) on ln F_t: v⁺ = max(v, 0) in both drift and
+    diffusion. Antithetic normals. Returns (price, standard error) — SPEC-14 AC-14.3.5 compares with the CF price."""
+    rng = np.random.default_rng(seed)
+    dt = T / n_steps
+    half = n_paths // 2
+    x = np.zeros(2 * half)
+    v = np.full(2 * half, model.v0)
+    c = np.sqrt(1 - model.rho**2)
+    for _ in range(n_steps):
+        z1 = rng.standard_normal(half)
+        z2 = rng.standard_normal(half)
+        z1, z2 = np.r_[z1, -z1], np.r_[z2, -z2]
+        vp = np.maximum(v, 0.0)
+        sv = np.sqrt(vp * dt)
+        x += -0.5 * vp * dt + sv * z1
+        v += model.kappa * (model.theta - vp) * dt + model.xi * sv * (model.rho * z1 + c * z2)
+    ST = F * np.exp(x)
+    pay = np.maximum(ST - K, 0.0) if kind == "call" else np.maximum(K - ST, 0.0)
+    pair = DF * (pay[:half] + pay[half:]) / 2
+    return float(pair.mean()), float(pair.std(ddof=1) / np.sqrt(half))

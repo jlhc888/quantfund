@@ -1,5 +1,24 @@
 # SPEC-14 — Options v2: forwards, surfaces, stochastic-vol pricing
 
+> **Status:** implemented in Phase 7 (`options/forward.py`, `surface.py`, `cf.py`, `variance.py`,
+> `greeks_harness.py`, `montecarlo.heston_mc`, `features/options.py`). **Exit criterion met:** the SSVI surface fitted
+> to a Heston chain passes the static-arbitrage report on a 61 × 40 grid (calendar and butterfly).
+> **Amendments made during implementation:**
+> - **SSVI with a global ρ** (the special case of eSSVI). Its no-arbitrage conditions hold *by construction* through
+>   the parametrisation: θ_T as cumulative positive increments, η ∈ (0, 2/(1+|ρ|)), γ ∈ (0.01, ½). The fit's IV
+>   RMSE on a Heston chain is about 0.4 vol points.
+> - **COS defaults are N = 1024, L = 24, with the range shifted per strike.** With the textbook N = 256, L = 10
+>   and a fixed range, deep-ITM/OTM strikes and short-dated jumps missed Lewis by up to 6e-3; now within 1e-6.
+> - **Heston CF in a cancellation-free form**: b − d = −ξ²(iu + u²)/(b + d), plus an accurate complex log(1+z)
+>   (NumPy's complex `log1p` lost precision); this is what makes the ξ → 0 limit match BSM within 1e-6.
+> - **Calibration objective** is the IV residual linearised as price error / market vega (no root-finding per
+>   evaluation). **The Feller penalty is off by default**: a Heston chain with ξ² > 2κθ (typical of equities) was
+>   fitted 7% off in ξ and 6% in ρ with the penalty on; without it every parameter is recovered within 1%.
+> - **Quote cleaning** keeps a baseline: wide deep-OTM quotes fail sanity even on a clean chain (1-cent minimum
+>   spread > ½ mid); planted outliers are removed with no false positives beyond that baseline.
+> - **Greeks harness:** BSM and the CF engine match finite differences for all 11 Greeks; CRR and MC for the first-
+>   order Greeks they resolve. The SPEC-07 errata (charm, color) are closed by this harness.
+
 **Extends SPEC-07.**
 **Sources:**
 - quantflow: `options/parity.py` (parity-implied forward), SVI/eSSVI, Heston/Bates/double-Heston characteristic functions, Lewis/COS/Carr-Madan pricers, calibration.
