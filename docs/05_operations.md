@@ -19,6 +19,21 @@ uv run quantfund brief --config configs/live.yaml --html reports/brief.html
 ```
 Use `--as-of YYYY-MM-DD` to judge a historical/synthetic book against its own last session.
 
+## Dashboard and control panel (SPEC-16)
+A local web dashboard over the same sources of truth: strategy analytics (growth vs benchmark with the holdout
+marker, risk score, monthly calendar with per-asset day review, leadership map, sector exposure), accounts, research
+sweeps from the ledger, the brief, and notes.
+```bash
+uv sync --extra dashboard
+```
+```bash
+uv run quantfund dashboard --port 8501
+```
+It binds 127.0.0.1 only (there is no authentication). The control panel **tightens freely** (trip the kill switch,
+write `HALT`, revoke an approval: name + reason) and **loosens deliberately** (reset the kill switch, remove `HALT`:
+also type the strategy name). Granting approvals and real runs stay CLI-only. Every attempt, including refused ones,
+is appended to `<state_dir>/control_audit.jsonl`. Brief preferences can hide INFO/OK topics but never ACT or WATCH.
+
 ## Promotion workflow (SPEC-08 §08.4, §08.10)
 ```bash
 uv run quantfund replay --config configs/live.yaml --sessions 500      # backtest⇄live parity must be exact

@@ -94,6 +94,7 @@ Phases are ordered by §7.1. Each phase ends with its specs' acceptance tests pa
 | **5. New signals** 🟡 built; real-data verdicts pending | Fundamentals (XBRL), insider Form 4, 13F crowding — each through G1–G4 like any strategy | SPEC-09 §09.6–09.8 | L | Each signal has a ledger verdict (adopt **or** graveyard) |
 | **6. Agents** ✅ done | Evidence store, snapshot/prompt cache, abstain, PIT memory, agent strategies, downgrade-only flags, grounding check, read-only MCP server | SPEC-13 | L | No agent promoted on any pre-cutoff date (enforced) |
 | **7. Options v2** ✅ done | Parity forward, Black-76 IV, eSSVI, CF pricer + Heston/Bates calibration, model-free variance / VRP feature | SPEC-14 | L | Static-arbitrage checks pass on the fitted surface |
+| **8. Operator surface** ✅ done | Dashboard and audited control panel over the existing sources of truth (strategies, accounts, research ledger, brief, notes) | SPEC-16 | M | Every view leaves state byte-identical; every control attempt audited |
 
 Phases 0–2 need no new data and no new dependencies. Phase 3 is the gate for everything that uses non-price data.
 

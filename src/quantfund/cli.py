@@ -551,6 +551,29 @@ def brief(config: str = typer.Option(None), as_of: str = typer.Option(None, help
 
 
 @app.command()
+def dashboard(port: int = 8501, root: str = typer.Option(".", help="project root (configs/, state/, research/)"),
+              print_only: bool = typer.Option(False, "--print", help="print the launch command and exit")):
+    """Dashboard and control panel (SPEC-16). Binds 127.0.0.1 only: there is no authentication layer."""
+    import os
+    import shutil
+    import subprocess
+    import sys
+
+    app_path = Path(__file__).parent / "dashboard" / "app.py"
+    cmd = [sys.executable, "-m", "streamlit", "run", str(app_path), "--server.address", "127.0.0.1",
+           "--server.port", str(port), "--server.headless", "true", "--browser.gatherUsageStats", "false",
+           "--client.toolbarMode", "minimal", "--theme.primaryColor", "#7c3aed"]
+    if print_only:
+        print(" ".join(cmd))
+        return
+    if shutil.which("streamlit") is None and subprocess.run([sys.executable, "-c", "import streamlit"],
+                                                            capture_output=True).returncode != 0:
+        raise typer.BadParameter("streamlit is not installed: uv sync --extra dashboard")
+    con.print(f"dashboard on http://127.0.0.1:{port}  (Ctrl-C to stop)")
+    subprocess.run(cmd, cwd=root, env=os.environ | {"QF_DASHBOARD_ROOT": "."})
+
+
+@app.command()
 def options(S: float = 100, K: float = 105, T: float = 1.0, r: float = 0.05, sigma: float = 0.2, q: float = 0.01):
     """Price a vanilla option with BSM, CRR and MC, and print Greeks."""
     from quantfund.options import bsm, montecarlo, trees

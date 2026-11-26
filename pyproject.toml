@@ -28,6 +28,10 @@ ml = [
 data = [
     "yfinance>=1.8.0",
 ]
+dashboard = [
+    "plotly>=7.2.0",
+    "streamlit>=1.67.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.12.11,<0.13.0"]
