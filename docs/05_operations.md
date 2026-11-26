@@ -55,6 +55,17 @@ uv run quantfund edgar-timing --acceptance 2024-03-08T17:45:00.000Z   # when may
 * `data.secondary_csv_dir` turns on the cross-source check (ERROR ≥ 2%, WARN ≥ 0.5% on corporate-action-free days).
 * EDGAR access needs `QF_SEC_USER_AGENT` in `.env` ("Org name contact@org"); never commit it. The client caps
   itself at ≤ 10 requests/s and honours `Retry-After`.
+```bash
+uv run quantfund edgar-fetch --kind fundamentals --ciks 320193,789019            # companyfacts + acceptance times
+```
+```bash
+uv run quantfund edgar-fetch --kind form4 --ciks 320193 --since 2015-01-01        # insider filings about an issuer
+```
+```bash
+uv run quantfund edgar-fetch --kind 13f --ciks 1067983 --since 2015-01-01         # a filer's 13F-HR books
+```
+Datasets are appended (never rewritten) to `data_store/` and every raw response is kept in `data_store/raw/edgar/`.
+Set `data.facts: store` in a config to let strategies read them.
 
 ## Kill switch
 | level | effect | who resets |

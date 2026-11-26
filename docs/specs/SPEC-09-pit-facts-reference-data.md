@@ -1,7 +1,23 @@
 # SPEC-09 — Point-in-time facts, reference data & vendor adapters
 
-> **Status:** §09.1–§09.5, §09.9 and §09.10 implemented in Phase 3. §09.6–§09.8 (fundamentals, Form 4, 13F) are
-> Phase 5 signals and build on this layer.
+> **Status:** §09.1–§09.5, §09.9 and §09.10 implemented in Phase 3. §09.6–§09.8 implemented in Phase 5
+> (`data/fundamentals.py`, `insiders.py`, `holdings13f.py`, `edgar_ingest.py`, `features/fundamental.py`, strategies
+> `gross_profitability`, `insider_net_buy`, `ownership_breadth`; CLI `edgar-fetch`). Validated end to end on
+> synthetic filings with planted, correctly timed alpha (`data/synthetic_facts.py`). **Real-data verdicts and
+> AC-09.6.3 (spot check against filing HTML) are pending: they need `QF_SEC_USER_AGENT` and real prices.**
+> **Phase 5 amendments:**
+> - **Fact identity includes `period_start`** (C5 `FACT_KEY`): a fiscal Q4 three-month value and the full-year
+>   value share a `period_end` and must not supersede each other.
+> - **Derived quarters:** Q2-Q4 from year-to-date figures (cash flow is YTD-only in 10-Qs) and Q4 = FY − (Q1+Q2+Q3)
+>   when no 9M figure exists; each derived quarter exists only once both inputs are public.
+> - **Ownership breadth** is the change in (holders / active filers) over 63 sessions, each filer's latest book known
+>   at the decision time; an older quarter filed late never replaces a newer book.
+> - **Form 4 amendments** are new rows; for scoring, the first-known copy of (entity, owner, date, shares) counts once.
+> - **Synthetic gate results (150 names, dev window, h = 21):** gross profitability ALIVE (IC 0.047, HAC t 5.6) and
+>   insider buying ALIVE (IC 0.047, t 6.7) pass G1; ownership breadth INCONCLUSIVE (IC 0.017) fails. With 40 names
+>   every planted signal was TRAIN_ONLY: G1 needs cross-sectional breadth.
+> - **Look-ahead is measurable:** dating fundamentals at the period end instead of acceptance inflates the same
+>   signal's IC (test `test_dating_at_period_end_is_measurable_lookahead`).
 > **Amendments made during implementation:**
 > - **`doc_time` column (C5).** The primary-source timestamp (EDGAR acceptance) is stored beside `available_at`, so
 >   the guard `available_at >= doc_time` can be checked mechanically (`fact_before_doc_time`).

@@ -81,6 +81,36 @@ def edgar_timing(acceptance: str = typer.Option(None, help="EDGAR acceptanceDate
                "first_decision_close": str(first_decision_close(av).date())})
 
 
+@app.command("edgar-fetch")
+def edgar_fetch(kind: str = typer.Option(..., help="fundamentals | form4 | 13f"),
+                ciks: str = typer.Option(..., help="comma-separated CIKs (issuers; 13F: filers)"),
+                since: str = typer.Option(None), store: str = "data_store", cache: str = "data_store/raw/edgar"):
+    """Fetch SEC EDGAR data (needs QF_SEC_USER_AGENT), archive raw responses, append to the store (SPEC-09)."""
+    from quantfund.data.adapters.sec import EdgarClient
+    from quantfund.data.edgar_ingest import fetch_13f, fetch_form4, fetch_fundamentals, store_append_only
+    from quantfund.data.store import ParquetStore
+
+    client = EdgarClient(cache_dir=cache)
+    st = ParquetStore(store)
+    ids = [c.strip() for c in ciks.split(",") if c.strip()]
+    if kind == "fundamentals":
+        v = store_append_only(st, "fundamentals", fetch_fundamentals(client, ids))
+    elif kind == "form4":
+        import pandas as pd
+
+        v = store_append_only(st, "form4", pd.concat([fetch_form4(client, c, since) for c in ids], ignore_index=True),
+                              key=["doc_id", "owner", "date", "code", "shares", "price"])
+    elif kind == "13f":
+        import pandas as pd
+
+        v = store_append_only(st, "holdings13f", pd.concat([fetch_13f(client, c, since) for c in ids],
+                                                           ignore_index=True),
+                              key=["doc_id", "filer", "cusip", "put_call", "sh_prn"])
+    else:
+        raise typer.BadParameter("kind must be fundamentals, form4 or 13f")
+    con.print(f"stored {kind} v={v} in {store}/ (raw responses in {cache}/)")
+
+
 def _dev_view(cfg, panel):
     """Research sees the development window only (SPEC-11); the holdout stays untouched until the lock."""
     return panel.between(end=cfg.research.dev_end) if cfg.research.dev_end else panel
@@ -137,7 +167,8 @@ def research(config: str = typer.Option(None), horizon: int = 21,
 
 @app.command()
 def backtest(config: str = typer.Option(None), out: str = "reports", family: str = typer.Option(None),
-             hypothesis: str = "", no_overlay: bool = False):
+             hypothesis: str = "", no_overlay: bool = False,
+             strategy: str = typer.Option(None, help="override the config's strategy")):
     """Backtest on the dev window with costs, cost grid and tear sheet; records a trial (with its returns) in the
     hash-chained ledger, so effective-K deflation, PBO and the Reality Check see every attempt."""
     from quantfund.core.hashing import frame_hash
@@ -147,6 +178,8 @@ def backtest(config: str = typer.Option(None), out: str = "reports", family: str
     from quantfund.research.report import tearsheet
 
     cfg = _cfg(config)
+    if strategy:
+        cfg = cfg.model_copy(update={"strategy": strategy})
     full = load_panel(cfg)
     data_hash = frame_hash(full.frame[["date", "symbol", "close"]])
     panel = _dev_view(cfg, full)
@@ -443,7 +476,7 @@ def risk(config: str = typer.Option(None), as_of: str = typer.Option(None)):
 
 @app.command()
 def g2b(config: str = typer.Option(None), intended: str = typer.Option("", help="comma-separated intended factors"),
-        n_placebo: int = 200, seed: int = 0):
+        n_placebo: int = 200, seed: int = 0, strategy: str = typer.Option(None, help="override the strategy")):
     """Research gate G2b (SPEC-10 §10.4) on the development window: residual IC, alpha vs factor returns,
     placebo, unintended exposures."""
     from quantfund.pipeline import compute_scores, compute_targets, load_panel
@@ -451,6 +484,8 @@ def g2b(config: str = typer.Option(None), intended: str = typer.Option("", help=
     from quantfund.risk.factor_model import FactorModel, FactorModelConfig
 
     cfg = _cfg(config)
+    if strategy:
+        cfg = cfg.model_copy(update={"strategy": strategy})
     panel = _dev_view(cfg, load_panel(cfg))
     fm = FactorModel(panel, getattr(panel, "reference", None), getattr(panel, "secmaster", None),  # leaklint: allow QL004 dev-window view only; per-date cross-sections
                      FactorModelConfig(min_sector_names=3, min_names=10)).fit()

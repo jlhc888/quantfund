@@ -130,6 +130,50 @@ def composite(panel: Panel, p: dict) -> pd.DataFrame:
     return out.where(valid)
 
 
+# ---------------------------------------------------------------- SPEC-09 §09.6-§09.8 signals (need panel.facts)
+def _need_facts(panel: Panel, key: str):
+    facts = getattr(panel, "facts", None)
+    if facts is None or key not in facts:
+        raise ValueError(f"strategy needs panel.facts[{key!r}] (set data.facts in the config)")
+
+
+@register("gross_profitability")
+def gross_profitability(panel: Panel, p: dict) -> pd.DataFrame:
+    """Mechanism (Novy-Marx 2013): gross profit is the cleanest accounting measure of economic productivity;
+    profitable firms earn more than their valuation implies (risk or slow-moving expectations). Point-in-time:
+    TTM from standalone quarters known at t, Q4 derived only when FY and 9M are both public."""
+    from quantfund.features.fundamental import gross_profitability as gpa
+
+    _need_facts(panel, "fundamentals")
+    return _mask(transforms.cs_rank(gpa(panel)), _universe(panel, p))
+
+
+@register("insider_net_buy")
+def insider_net_buy(panel: Panel, p: dict) -> pd.DataFrame:
+    """Mechanism: open-market purchases (code P) are costly signals of private information. Score = rank of
+    distinct buying insiders over 90 days + rank of purchase dollars / ADV. Awards, exercises, tax withholding and
+    10b5-1 plan trades carry no signal and are excluded. Known from EDGAR acceptance, never the trade date."""
+    from quantfund.features.fundamental import insider_features
+
+    _need_facts(panel, "form4")
+    buyers, dollars = insider_features(panel, p.get("window_days", 90))
+    adv = (panel.field("close") * panel.field("volume")).rolling(63, min_periods=21).mean()
+    score = transforms.cs_rank(buyers) + transforms.cs_rank(dollars / adv.reindex_like(dollars))
+    return _mask(score, _universe(panel, p))
+
+
+@register("ownership_breadth")
+def ownership_breadth(panel: Panel, p: dict) -> pd.DataFrame:
+    """Mechanism (Chen-Hong-Stein 2002): falling institutional breadth signals binding short-sale constraints
+    (overpricing); rising breadth is bullish. Score = change in breadth over ``lag`` sessions, 13F books known
+    from acceptance (≥ 45 days after the quarter they describe) — not copy-trading."""
+    from quantfund.features.fundamental import ownership_features
+
+    _need_facts(panel, "holdings13f")
+    breadth, _ = ownership_features(panel)
+    return _mask(transforms.cs_rank(breadth - breadth.shift(p.get("lag", 63))), _universe(panel, p))
+
+
 def get_strategy(name: str) -> StrategyFn:
     if name not in REGISTRY:
         raise KeyError(f"unknown strategy {name!r}; available: {sorted(REGISTRY)}")

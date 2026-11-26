@@ -76,7 +76,9 @@ def generate_panel(cfg: SyntheticConfig = SyntheticConfig()) -> Panel:
     a = rng.standard_normal(N)
     a_sd = np.sqrt(1 - cfg.alpha_phi**2)
     r = np.empty((T, N))
+    A = np.empty((T, N))  # latent alpha in force on day t (known at the close of t-1); ground truth only
     for t in range(T):
+        A[t] = a
         h = omega + cfg.garch_alpha * eps_prev**2 + cfg.garch_beta * h
         z = rng.standard_t(cfg.t_df, N) * t_scale
         eps = np.sqrt(h) * z
@@ -169,7 +171,8 @@ def generate_panel(cfg: SyntheticConfig = SyntheticConfig()) -> Panel:
     panel.regimes = pd.Series(regime, index=dates, name="regime")  # ground truth for diagnostics
     panel.secmaster, panel.reference = _reference(cfg, dates, syms, alive, sector, adj, close_econ, rng2)
     panel.truth = {"beta": pd.Series(beta, index=syms), "sector": pd.DataFrame(sector, index=dates, columns=syms),
-                   "reclassified_at": {syms[j]: dates[t] for j, t in recl_at.items()}}
+                   "reclassified_at": {syms[j]: dates[t] for j, t in recl_at.items()},
+                   "alpha": pd.DataFrame(A, index=dates, columns=syms)}
     return panel
 
 
@@ -188,6 +191,8 @@ def _reference(cfg: SyntheticConfig, dates, syms, alive, sector, adj, close_econ
         ent = f"E{j:03d}"
         end = dates[b + 1] if b + 1 < len(dates) else None
         sm.append((ent, "ticker", s, dates[a], end, "synthetic"))
+        sm.append((ent, "cik", str(100000 + j), dates[a], end, "synthetic"))
+        sm.append((ent, "cusip", f"SYN{j:05d}0", dates[a], end, "synthetic"))
         shares0 = rng.uniform(5e7, 2e9) / close_econ[a, j] * 50
         for field, series in (("sector", sector[:, j]), ("shares_out", np.round(shares0 * adj[:, j]))):
             seg = np.r_[a, a + 1 + np.flatnonzero(np.diff(series[a: b + 1]) != 0)]

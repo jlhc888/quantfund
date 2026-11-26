@@ -91,7 +91,7 @@ Phases are ordered by §7.1. Each phase ends with its specs' acceptance tests pa
 | **2. Operations** ✅ done | Broker protocol v2 + contract tests; execution modes & approvals; risk rules; parity replay; TCA report; fault-injecting paper venue | SPEC-08 | M–L | Parity replay: daily-return corr > 0.999 over 500 sessions in CI |
 | **3. PIT data** ✅ done | FactTable (C5); TET fetchers with raw archive; security master; reference/classification data; cross-source + canaries; mutation-tested validators; EDGAR client & timing | SPEC-09 | L | Restatement test: original value used before the amendment's acceptance |
 | **4. Structure** ✅ done | Factor risk model; neutralisation gate G2b; CVaR/CDaR LP, risk budgeting, in-solver constraints, NCO + MP denoise, BL, no-trade band | SPEC-10, SPEC-12 | L | Planted-factor recovery corr > 0.95; bias statistic within [0.9, 1.1] |
-| **5. New signals** | Fundamentals (XBRL), insider Form 4, 13F crowding — each through G1–G4 like any strategy | SPEC-09 §09.6–09.8 | L | Each signal has a ledger verdict (adopt **or** graveyard) |
+| **5. New signals** 🟡 built; real-data verdicts pending | Fundamentals (XBRL), insider Form 4, 13F crowding — each through G1–G4 like any strategy | SPEC-09 §09.6–09.8 | L | Each signal has a ledger verdict (adopt **or** graveyard) |
 | **6. Agents** | Evidence store, snapshot/prompt cache, abstain, PIT memory, agent strategies, downgrade-only flags, grounding check, read-only MCP server | SPEC-13 | L | No agent promoted on any pre-cutoff date (enforced) |
 | **7. Options v2** | Parity forward, Black-76 IV, eSSVI, CF pricer + Heston/Bates calibration, model-free variance / VRP feature | SPEC-14 | L | Static-arbitrage checks pass on the fitted surface |
 

@@ -23,6 +23,8 @@ class DataConfig(BaseModel):
     benchmark: str = "BENCH"
     secondary_csv_dir: str | None = None  # second source for cross_source_check (SPEC-09 §09.9)
     canaries: dict[str, dict[str, tuple[float, float]]] = {}  # symbol -> field -> (lo, hi); live preflight
+    facts: Literal["none", "synthetic", "store"] = "none"  # non-price datasets for SPEC-09 §09.6-§09.8 signals
+    facts_store: str = "data_store"
 
 
 class CostConfig(BaseModel):

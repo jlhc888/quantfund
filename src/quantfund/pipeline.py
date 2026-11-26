@@ -16,11 +16,35 @@ from quantfund.signals import get_strategy
 def load_panel(cfg: FundConfig) -> Panel:
     d = cfg.data
     if d.source == "synthetic":
-        return generate_panel(SyntheticConfig(n_assets=d.synthetic_assets, start=d.start, end=d.end,
-                                              seed=d.synthetic_seed, benchmark_symbol=d.benchmark))
-    if d.source == "csv":
-        return CSVAdapter(d.csv_dir).fetch(d.symbols, d.start, d.end)
-    return YFinanceAdapter().fetch(d.symbols, d.start, d.end)
+        panel = generate_panel(SyntheticConfig(n_assets=d.synthetic_assets, start=d.start, end=d.end,
+                                               seed=d.synthetic_seed, benchmark_symbol=d.benchmark))
+    elif d.source == "csv":
+        panel = CSVAdapter(d.csv_dir).fetch(d.symbols, d.start, d.end)
+    else:
+        panel = YFinanceAdapter().fetch(d.symbols, d.start, d.end)
+    if d.facts == "synthetic":
+        from quantfund.data.synthetic_facts import attach_synthetic_facts
+
+        attach_synthetic_facts(panel, d.synthetic_seed)
+    elif d.facts == "store":
+        panel.facts = load_facts(d.facts_store)
+    return panel
+
+
+def load_facts(store: str):
+    """Latest stored versions of the SPEC-09 datasets (fundamentals: C5 FactTable; form4 / holdings13f: frames)."""
+    from quantfund.data.facts import FactTable
+    from quantfund.data.store import ParquetStore
+    from quantfund.data.synthetic_facts import FactBundle
+
+    st = ParquetStore(store)
+    out = FactBundle()
+    if st.versions("fundamentals"):
+        out["fundamentals"] = FactTable.read(st, "fundamentals")
+    for name in ("form4", "holdings13f"):
+        if st.versions(name):
+            out[name] = st.read(name)
+    return out
 
 
 def cost_model(cfg: FundConfig) -> CostModel:

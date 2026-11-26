@@ -20,7 +20,8 @@ import pandas as pd
 from quantfund.core.calendar import close_time_utc
 
 KEY = ["entity", "field", "period_start", "period_end", "dims", "doc_id"]
-FACT_KEY = ["entity", "field", "period_end", "dims"]  # identity of a fact across documents
+FACT_KEY = ["entity", "field", "period_start", "period_end", "dims"]  # identity of a fact across documents
+# (period_start matters: a fiscal Q4 three-month value and the full-year value share a period_end)
 COLUMNS = {
     "entity": "string", "field": "string", "period_start": "datetime64[ns]", "period_end": "datetime64[ns]",
     "value": "float64", "unit": "string", "dims": "string", "source": "string", "doc_id": "string",
@@ -125,14 +126,15 @@ class FactTable:
         d = self.df[(self.df["field"] == field) & (self.df["dims"] == dims)]
         rows = []
         for ent, g in d.groupby("entity", sort=True):
-            best: dict[pd.Timestamp, tuple] = {}  # period_end -> (rank, value, doc_id)
+            best: dict[tuple, tuple] = {}  # (period_end, period_start) -> (rank, value, doc_id)
             for at, grp in g.groupby("available_at", sort=True):
                 for r in grp.itertuples(index=False):
-                    cur = best.get(r.period_end)
+                    k = (r.period_end, r.period_start if not pd.isna(r.period_start) else pd.Timestamp.min)
+                    cur = best.get(k)
                     if cur is None or r.source_rank <= cur[0]:  # rows arrive in available_at order
-                        best[r.period_end] = (r.source_rank, r.value, r.doc_id)
-                pe = max(best)
-                rows.append((ent, at, best[pe][1], pe, best[pe][2]))
+                        best[k] = (r.source_rank, r.value, r.doc_id)
+                k = max(best)  # most recent period_end (ties: latest start = shortest duration)
+                rows.append((ent, at, best[k][1], k[0], best[k][2]))
         return pd.DataFrame(rows, columns=["entity", "available_at", "value", "period_end", "doc_id"])
 
     def to_wide(self, field: str, dates, staleness_limit=pd.Timedelta("400D"), dims: str = "",

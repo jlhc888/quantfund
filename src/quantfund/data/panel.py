@@ -92,6 +92,9 @@ class Panel:
         ref = getattr(self, "reference", None)
         if ref is not None:
             new.reference = ref.as_of(t) if t is not None else ref
+        facts = getattr(self, "facts", None)
+        if facts is not None:
+            new.facts = facts.as_of(t) if t is not None else facts
         return new
 
     def as_of(self, t: pd.Timestamp | str) -> Panel:
