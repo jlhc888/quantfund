@@ -227,17 +227,39 @@ def _universe_payload(tmp_path, params):
     return f.extract(f.transform_query(params), {})
 
 
+def _provider_payload(provider):
+    """SPEC-18 provider fetchers: documented response shapes from the recorded fixtures in test_spec18."""
+    def make(tmp_path, params):
+        import json
+
+        from test_spec18_providers import EQ_PRICES, EQ_SPLITS, FMP_DIVADJ, FMP_FULL, FMP_SPLITS
+
+        from quantfund.data.adapters.base import RawPayload
+
+        body = ({"AAPL": {"full": FMP_FULL, "divadj": FMP_DIVADJ, "splits": FMP_SPLITS}} if provider == "fmp"
+                else {"AAPL": {"prices": [EQ_PRICES], "splits": [EQ_SPLITS]}})
+        return RawPayload.make(json.dumps(body).encode(), url="fixture")
+    return make
+
+
 FIXTURES = {"csv": (CSVFetcher, _csv_payload), "yfinance": (YFinanceFetcher, _csv_payload),
             "csv_universe": (CSVUniverseFetcher, _universe_payload)}
+PROVIDER_PARAMS = {"symbols": ["AAPL"], "start": "2020-08-28", "end": "2020-08-31"}
 
 
 def test_ac_09_4_3_every_registered_fetcher_passes_conformance(tmp_path):
-    assert set(REGISTRY) <= set(FIXTURES), f"fetchers without a fixture: {set(REGISTRY) - set(FIXTURES)}"
     syms = _write_csvs(tmp_path / "csv")
     params = {"symbols": syms, "start": "2024-01-02", "end": "2024-03-28"}
+    from quantfund.data.providers.equibles import EquiblesPriceFetcher
+    from quantfund.data.providers.fmp import FMPPriceFetcher
+
+    FIXTURES["fmp"] = (FMPPriceFetcher, _provider_payload("fmp"))
+    FIXTURES["equibles"] = (EquiblesPriceFetcher, _provider_payload("equibles"))
+    assert set(REGISTRY) <= set(FIXTURES), f"fetchers without a fixture: {set(REGISTRY) - set(FIXTURES)}"
     for name in REGISTRY:
         factory, payload = FIXTURES[name]
-        conformance(factory(), payload(tmp_path, params), params)  # AC-09.4.1 runs inside, with sockets blocked
+        p = PROVIDER_PARAMS if name in ("fmp", "equibles") else params
+        conformance(factory(), payload(tmp_path, p), p)  # AC-09.4.1 runs inside, with sockets blocked
 
 
 def test_ac_09_4_1_transform_does_no_io(tmp_path):

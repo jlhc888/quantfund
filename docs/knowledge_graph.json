@@ -1186,6 +1186,66 @@
    "target": "spec:SPEC-17"
   },
   {
+   "rel": "part_of",
+   "source": "ac:AC-18.1.1",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-18.1.2",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-18.2.1",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-18.2.2",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-18.2.3",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-18.2.4",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-18.3.1",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-18.3.2",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-18.3.3",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-18.4.1",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-18.4.2",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-18.4.3",
+   "target": "spec:SPEC-18"
+  },
+  {
    "rel": "uses",
    "source": "cli:approve",
    "target": "module:quantfund.execution.broker"
@@ -1447,6 +1507,31 @@
   },
   {
    "rel": "uses",
+   "source": "cli:provider-fetch",
+   "target": "module:quantfund.data.providers"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:provider-fetch",
+   "target": "module:quantfund.data.providers.equibles"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:provider-fetch",
+   "target": "module:quantfund.data.providers.fmp"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:provider-fetch",
+   "target": "module:quantfund.data.providers.ingest"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:provider-fetch",
+   "target": "module:quantfund.data.store"
+  },
+  {
+   "rel": "uses",
    "source": "cli:qualify",
    "target": "module:quantfund.execution.broker"
   },
@@ -1532,6 +1617,21 @@
   },
   {
    "rel": "uses",
+   "source": "cli:schema",
+   "target": "module:quantfund.data"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:schema",
+   "target": "module:quantfund.data.schema"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:schema",
+   "target": "module:quantfund.data.store"
+  },
+  {
+   "rel": "uses",
    "source": "cli:secmaster-build",
    "target": "module:quantfund.data.adapters.sec"
   },
@@ -1587,6 +1687,11 @@
   },
   {
    "rel": "describes",
+   "source": "doc:README.md",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "describes",
    "source": "doc:docs/02_architecture.md",
    "target": "spec:SPEC-01"
   },
@@ -1619,6 +1724,11 @@
    "rel": "describes",
    "source": "doc:docs/02_architecture.md",
    "target": "spec:SPEC-17"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:docs/02_architecture.md",
+   "target": "spec:SPEC-18"
   },
   {
    "rel": "describes",
@@ -1664,6 +1774,11 @@
    "rel": "describes",
    "source": "doc:docs/05_operations.md",
    "target": "spec:SPEC-17"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:docs/05_operations.md",
+   "target": "spec:SPEC-18"
   },
   {
    "rel": "describes",
@@ -1759,6 +1874,11 @@
    "rel": "describes",
    "source": "doc:docs/07_improvement_plan.md",
    "target": "spec:SPEC-17"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:docs/07_improvement_plan.md",
+   "target": "spec:SPEC-18"
   },
   {
    "rel": "describes",
@@ -1844,6 +1964,11 @@
    "rel": "describes",
    "source": "doc:docs/08_system_diagrams.md",
    "target": "spec:SPEC-17"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:docs/08_system_diagrams.md",
+   "target": "spec:SPEC-18"
   },
   {
    "rel": "in_layer",
@@ -2258,6 +2383,31 @@
   {
    "rel": "imports",
    "source": "module:quantfund.cli",
+   "target": "module:quantfund.data.providers"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
+   "target": "module:quantfund.data.providers.equibles"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
+   "target": "module:quantfund.data.providers.fmp"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
+   "target": "module:quantfund.data.providers.ingest"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
+   "target": "module:quantfund.data.schema"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
    "target": "module:quantfund.data.secmaster_build"
   },
   {
@@ -2439,6 +2589,11 @@
    "rel": "implements",
    "source": "module:quantfund.cli",
    "target": "spec:SPEC-17"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.cli",
+   "target": "spec:SPEC-18"
   },
   {
    "rel": "persists",
@@ -2863,6 +3018,21 @@
   {
    "rel": "imports",
    "source": "module:quantfund.data.adapters",
+   "target": "module:quantfund.data.providers"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.adapters",
+   "target": "module:quantfund.data.providers.equibles"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.adapters",
+   "target": "module:quantfund.data.providers.fmp"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.adapters",
    "target": "module:quantfund.data.secmaster_build"
   },
   {
@@ -2879,6 +3049,11 @@
    "rel": "implements",
    "source": "module:quantfund.data.adapters",
    "target": "spec:SPEC-17"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.adapters",
+   "target": "spec:SPEC-18"
   },
   {
    "rel": "in_layer",
@@ -3137,6 +3312,196 @@
   },
   {
    "rel": "in_layer",
+   "source": "module:quantfund.data.providers",
+   "target": "layer:data"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.providers",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.data.providers.equibles",
+   "target": "layer:data"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.equibles",
+   "target": "module:quantfund.core.calendar"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.equibles",
+   "target": "module:quantfund.data.adapters.base"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.equibles",
+   "target": "module:quantfund.data.adapters.sec"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.equibles",
+   "target": "module:quantfund.data.congress"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.equibles",
+   "target": "module:quantfund.data.insiders"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.equibles",
+   "target": "module:quantfund.data.panel"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.equibles",
+   "target": "module:quantfund.data.providers.http"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.equibles",
+   "target": "module:quantfund.data.providers.prices"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.providers.equibles",
+   "target": "spec:SPEC-17"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.providers.equibles",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.data.providers.fmp",
+   "target": "layer:data"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.fmp",
+   "target": "module:quantfund.data.adapters.base"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.fmp",
+   "target": "module:quantfund.data.adapters.sec"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.fmp",
+   "target": "module:quantfund.data.congress"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.fmp",
+   "target": "module:quantfund.data.insiders"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.fmp",
+   "target": "module:quantfund.data.panel"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.fmp",
+   "target": "module:quantfund.data.providers.http"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.fmp",
+   "target": "module:quantfund.data.providers.prices"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.providers.fmp",
+   "target": "spec:SPEC-17"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.providers.fmp",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.data.providers.http",
+   "target": "layer:data"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.providers.http",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.data.providers.ingest",
+   "target": "layer:data"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.ingest",
+   "target": "module:quantfund.data"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.ingest",
+   "target": "module:quantfund.data.adapters.base"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.ingest",
+   "target": "module:quantfund.data.edgar_ingest"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.ingest",
+   "target": "module:quantfund.data.facts"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.ingest",
+   "target": "module:quantfund.data.providers"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.ingest",
+   "target": "module:quantfund.data.providers.equibles"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.ingest",
+   "target": "module:quantfund.data.providers.fmp"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.ingest",
+   "target": "module:quantfund.data.providers.http"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.data.providers.ingest",
+   "target": "module:quantfund.data.schema"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.providers.ingest",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.data.providers.prices",
+   "target": "layer:data"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.providers.prices",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "in_layer",
    "source": "module:quantfund.data.reference",
    "target": "layer:data"
   },
@@ -3149,6 +3514,136 @@
    "rel": "implements",
    "source": "module:quantfund.data.reference",
    "target": "spec:SPEC-09"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.data.schema",
+   "target": "layer:data"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-01"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-03"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-05"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-06"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-08"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-09"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-11"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-13"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-16"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-17"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:approvals.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:book.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:control_audit.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:decisions.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:journal.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:killswitch.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:ledger.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:lifecycle.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:manifest.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:meta.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:notes.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:paper_broker.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:preferences.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:qualification.json"
   },
   {
    "rel": "in_layer",
@@ -3309,6 +3804,21 @@
    "rel": "in_layer",
    "source": "module:quantfund.devtools.docgen",
    "target": "layer:tooling"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.devtools.docgen",
+   "target": "module:quantfund.data"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.devtools.docgen",
+   "target": "module:quantfund.data.schema"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.devtools.docgen",
+   "target": "spec:SPEC-18"
   },
   {
    "rel": "in_layer",
@@ -4328,7 +4838,22 @@
   {
    "rel": "imports",
    "source": "module:quantfund.pipeline",
+   "target": "module:quantfund.data.adapters.base"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.pipeline",
    "target": "module:quantfund.data.facts"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.pipeline",
+   "target": "module:quantfund.data.providers.equibles"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.pipeline",
+   "target": "module:quantfund.data.providers.fmp"
   },
   {
    "rel": "imports",
@@ -4364,6 +4889,11 @@
    "rel": "implements",
    "source": "module:quantfund.pipeline",
    "target": "spec:SPEC-10"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.pipeline",
+   "target": "spec:SPEC-18"
   },
   {
    "rel": "persists",
@@ -5149,6 +5679,11 @@
    "rel": "verifies",
    "source": "test:test_docs_generated",
    "target": "ac:AC-17.5.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_docs_generated",
+   "target": "ac:AC-18.4.3"
   },
   {
    "rel": "tests",
@@ -6134,6 +6669,16 @@
    "rel": "tests",
    "source": "test:test_spec09_pit_data",
    "target": "module:quantfund.data.panel"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec09_pit_data",
+   "target": "module:quantfund.data.providers.equibles"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec09_pit_data",
+   "target": "module:quantfund.data.providers.fmp"
   },
   {
    "rel": "tests",
@@ -7319,6 +7864,141 @@
    "rel": "tests",
    "source": "test:test_spec17_realdata",
    "target": "module:quantfund.research.lifecycle"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec18_providers",
+   "target": "ac:AC-18.1.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec18_providers",
+   "target": "ac:AC-18.1.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec18_providers",
+   "target": "ac:AC-18.2.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec18_providers",
+   "target": "ac:AC-18.2.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec18_providers",
+   "target": "ac:AC-18.2.3"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec18_providers",
+   "target": "ac:AC-18.2.4"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec18_providers",
+   "target": "ac:AC-18.3.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec18_providers",
+   "target": "ac:AC-18.3.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec18_providers",
+   "target": "ac:AC-18.3.3"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec18_providers",
+   "target": "ac:AC-18.4.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec18_providers",
+   "target": "ac:AC-18.4.2"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.backtest.engine"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.core.calendar"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.data"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.data.adapters.base"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.data.facts"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.data.providers"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.data.providers.equibles"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.data.providers.fmp"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.data.providers.http"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.data.providers.ingest"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.data.providers.prices"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.data.schema"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.data.secmaster_build"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.data.store"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.devtools"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec18_providers",
+   "target": "module:quantfund.devtools.docgen"
   }
  ],
  "nodes": [
@@ -8745,6 +9425,78 @@
    "spec": "SPEC-17"
   },
   {
+   "id": "ac:AC-18.1.1",
+   "kind": "ac",
+   "label": "AC-18.1.1",
+   "spec": "SPEC-18"
+  },
+  {
+   "id": "ac:AC-18.1.2",
+   "kind": "ac",
+   "label": "AC-18.1.2",
+   "spec": "SPEC-18"
+  },
+  {
+   "id": "ac:AC-18.2.1",
+   "kind": "ac",
+   "label": "AC-18.2.1",
+   "spec": "SPEC-18"
+  },
+  {
+   "id": "ac:AC-18.2.2",
+   "kind": "ac",
+   "label": "AC-18.2.2",
+   "spec": "SPEC-18"
+  },
+  {
+   "id": "ac:AC-18.2.3",
+   "kind": "ac",
+   "label": "AC-18.2.3",
+   "spec": "SPEC-18"
+  },
+  {
+   "id": "ac:AC-18.2.4",
+   "kind": "ac",
+   "label": "AC-18.2.4",
+   "spec": "SPEC-18"
+  },
+  {
+   "id": "ac:AC-18.3.1",
+   "kind": "ac",
+   "label": "AC-18.3.1",
+   "spec": "SPEC-18"
+  },
+  {
+   "id": "ac:AC-18.3.2",
+   "kind": "ac",
+   "label": "AC-18.3.2",
+   "spec": "SPEC-18"
+  },
+  {
+   "id": "ac:AC-18.3.3",
+   "kind": "ac",
+   "label": "AC-18.3.3",
+   "spec": "SPEC-18"
+  },
+  {
+   "id": "ac:AC-18.4.1",
+   "kind": "ac",
+   "label": "AC-18.4.1",
+   "spec": "SPEC-18"
+  },
+  {
+   "id": "ac:AC-18.4.2",
+   "kind": "ac",
+   "label": "AC-18.4.2",
+   "spec": "SPEC-18"
+  },
+  {
+   "id": "ac:AC-18.4.3",
+   "kind": "ac",
+   "label": "AC-18.4.3",
+   "spec": "SPEC-18"
+  },
+  {
    "doc": "Grant an expiring approval for the current config hash (SPEC-08 \u00a708.4)",
    "id": "cli:approve",
    "kind": "cli",
@@ -8865,6 +9617,12 @@
    "label": "quantfund promotion"
   },
   {
+   "doc": "Fetch from a paid provider (SPEC-18; keys QF_FMP_KEY / QF_EQUIBLES_KEY in .env), validate against the data schema, archive raw responses (keys redacted) and append to the store",
+   "id": "cli:provider-fetch",
+   "kind": "cli",
+   "label": "quantfund provider-fetch"
+  },
+  {
    "doc": "Paper-qualification gate before LIVE: contract suite, 20 fault drills, kill-switch and HALT drills, and >= N forward paper sessions with zero reconciliation breaks (SPEC-08 \u00a708.10)",
    "id": "cli:qualify",
    "kind": "cli",
@@ -8893,6 +9651,12 @@
    "id": "cli:run-daily",
    "kind": "cli",
    "label": "quantfund run-daily"
+  },
+  {
+   "doc": "The operational data schema (SPEC-18 \u00a718.4): every dataset and state file, its columns, keys and time columns",
+   "id": "cli:schema",
+   "kind": "cli",
+   "label": "quantfund schema"
   },
   {
    "doc": "Security master v2 (SPEC-17 \u00a717.1): ticker history from the vendor, CIKs from EDGAR, conflicts reported",
@@ -9290,6 +10054,8 @@
     "def secmaster_build",
     "def cusip_map",
     "def congress_fetch",
+    "def provider_fetch",
+    "def schema",
     "def research",
     "def backtest",
     "def lint",
@@ -9317,7 +10083,7 @@
    "kind": "module",
    "label": "quantfund.cli",
    "layer": "operator",
-   "loc": 690,
+   "loc": 745,
    "path": "quantfund/cli.py"
   },
   {
@@ -9571,7 +10337,7 @@
    "kind": "module",
    "label": "quantfund.data.adapters",
    "layer": "data",
-   "loc": 176,
+   "loc": 181,
    "path": "quantfund/data/adapters/__init__.py"
   },
   {
@@ -9756,6 +10522,104 @@
    "path": "quantfund/data/panel.py"
   },
   {
+   "api": [],
+   "doc": "Paid data providers (SPEC-18): FMP and Equibles. Each module has pure parsers (decoded JSON \u2192 our contracts) and a thin client; knowledge time is created here, never trusted from the vendor.",
+   "id": "module:quantfund.data.providers",
+   "kind": "module",
+   "label": "quantfund.data.providers",
+   "layer": "data",
+   "loc": 2,
+   "path": "quantfund/data/providers/__init__.py"
+  },
+  {
+   "api": [
+    "def client",
+    "def prices_frame",
+    "def delisting_from_notice",
+    "def profile_frame",
+    "def facts_frame",
+    "def insider_frame",
+    "def congress_frame",
+    "def short_interest_frame",
+    "def ftd_frame",
+    "def beneficial_ownership_frame",
+    "def fetch_prices",
+    "class EquiblesPriceFetcher"
+   ],
+   "doc": "Equibles REST API v1 (SPEC-18 \u00a718.3). Base ``https://api.equibles.com/v1``; ``Authorization: Bearer eq_\u2026`` (``QF_EQUIBLES_KEY``). Paging: ``limit`` \u2264 500 and ``offset``, with ``meta.hasMore``. Quota: 100 / 10k / 100k requests a day by plan (shared with MCP); every page counts.",
+   "id": "module:quantfund.data.providers.equibles",
+   "kind": "module",
+   "label": "quantfund.data.providers.equibles",
+   "layer": "data",
+   "loc": 247,
+   "path": "quantfund/data/providers/equibles.py"
+  },
+  {
+   "api": [
+    "def client",
+    "def prices_frame",
+    "def delisted_frame",
+    "def symbol_changes_frame",
+    "def profile_frame",
+    "def securities_frame",
+    "def statements_to_facts",
+    "def insider_frame",
+    "def congress_frame",
+    "def fetch_prices",
+    "def fetch_universe",
+    "class FMPPriceFetcher",
+    "def write_universe"
+   ],
+   "doc": "Financial Modeling Prep, stable API (SPEC-18 \u00a718.2). Base ``https://financialmodelingprep.com/stable``; key in the ``apikey`` header (``QF_FMP_KEY``).",
+   "id": "module:quantfund.data.providers.fmp",
+   "kind": "module",
+   "label": "quantfund.data.providers.fmp",
+   "layer": "data",
+   "loc": 282,
+   "path": "quantfund/data/providers/fmp.py"
+  },
+  {
+   "api": [
+    "class ProviderError",
+    "def redact",
+    "class JSONClient"
+   ],
+   "doc": "Shared JSON client for data providers (SPEC-18 \u00a718.1).",
+   "id": "module:quantfund.data.providers.http",
+   "kind": "module",
+   "label": "quantfund.data.providers.http",
+   "layer": "data",
+   "loc": 123,
+   "path": "quantfund/data/providers/http.py"
+  },
+  {
+   "api": [
+    "def collect",
+    "def ingest"
+   ],
+   "doc": "Provider ingestion into the store (SPEC-18): fetch \u2192 parse \u2192 validate against the schema \u2192 append-only write.",
+   "id": "module:quantfund.data.providers.ingest",
+   "kind": "module",
+   "label": "quantfund.data.providers.ingest",
+   "layer": "data",
+   "loc": 138,
+   "path": "quantfund/data/providers/ingest.py"
+  },
+  {
+   "api": [
+    "def detect_split_adjusted",
+    "def split_factor",
+    "def to_raw"
+   ],
+   "doc": "Rebuild contract-C1 bars from provider bars (SPEC-18 principle 2).",
+   "id": "module:quantfund.data.providers.prices",
+   "kind": "module",
+   "label": "quantfund.data.providers.prices",
+   "layer": "data",
+   "loc": 56,
+   "path": "quantfund/data/providers/prices.py"
+  },
+  {
    "api": [
     "class ReferenceError_",
     "class ReferenceData",
@@ -9769,6 +10633,22 @@
    "layer": "data",
    "loc": 104,
    "path": "quantfund/data/reference.py"
+  },
+  {
+   "api": [
+    "class Col",
+    "class DatasetSchema",
+    "def get",
+    "def registered",
+    "def validate"
+   ],
+   "doc": "The operational data schema: every dataset and state file the system keeps (SPEC-18 \u00a718.4).",
+   "id": "module:quantfund.data.schema",
+   "kind": "module",
+   "label": "quantfund.data.schema",
+   "layer": "data",
+   "loc": 341,
+   "path": "quantfund/data/schema.py"
   },
   {
    "api": [
@@ -9904,6 +10784,7 @@
     "def render_codebase",
     "def render_traceability",
     "def render_dependencies",
+    "def render_data_schema",
     "def render_html",
     "def generate",
     "def write",
@@ -9914,7 +10795,7 @@
    "kind": "module",
    "label": "quantfund.devtools.docgen",
    "layer": "tooling",
-   "loc": 545,
+   "loc": 622,
    "path": "quantfund/devtools/docgen.py"
   },
   {
@@ -10612,7 +11493,7 @@
    "kind": "module",
    "label": "quantfund.pipeline",
    "layer": "composition",
-   "loc": 115,
+   "loc": 122,
    "path": "quantfund/pipeline.py"
   },
   {
@@ -11277,114 +12158,251 @@
    "status": "17a (\u00a717.1, real-data prerequisites) implemented: `data/secmaster_build.py`,"
   },
   {
+   "id": "spec:SPEC-18",
+   "kind": "spec",
+   "label": "SPEC-18 Data providers (FMP, Equibles) and the operational data schema",
+   "path": "docs/specs/SPEC-18-data-providers-and-schema.md",
+   "status": "implemented (`data/providers/`, `data/schema.py`, CLI `provider-fetch` and `schema`, generated"
+  },
+  {
+   "doc": "Out-of-band stop sentinel: while the file exists no run starts. Its text says who and why.",
+   "id": "store:HALT",
+   "kind": "store",
+   "kind_detail": "state",
+   "label": "HALT",
+   "path": "state/<strategy>/HALT"
+  },
+  {
+   "doc": "Hash-chained approvals: approval_granted (stage, config hash, expiry, report sha256) and approval_revoked.",
    "id": "store:approvals.jsonl",
    "kind": "store",
-   "label": "approvals.jsonl"
+   "kind_detail": "state",
+   "label": "approvals.jsonl",
+   "path": "state/<strategy>/approvals.jsonl"
   },
   {
+   "doc": "Schedule 13D (activist) and 13G (passive) stakes above 5%, one row per filing.",
+   "id": "store:beneficial_ownership",
+   "kind": "store",
+   "kind_detail": "store",
+   "label": "beneficial_ownership",
+   "path": "data_store/beneficial_ownership/v=<n>/data.parquet"
+  },
+  {
+   "doc": "Atomic snapshot of positions confirmed at the last run_completed (with a generation counter).",
    "id": "store:book.json",
    "kind": "store",
-   "label": "book.json"
+   "kind_detail": "state",
+   "label": "book.json",
+   "path": "state/<strategy>/book.json"
   },
   {
+   "doc": "Stock trades disclosed by members of Congress, one row per transaction.",
    "id": "store:congress",
    "kind": "store",
-   "label": "congress"
+   "kind_detail": "store",
+   "label": "congress",
+   "path": "data_store/congress/v=<n>/data.parquet"
   },
   {
+   "doc": "Every control-panel attempt: control_attempt, then control_done / control_refused / control_failed.",
    "id": "store:control_audit.jsonl",
    "kind": "store",
-   "label": "control_audit.jsonl"
+   "kind_detail": "state",
+   "label": "control_audit.jsonl",
+   "path": "state/<strategy>/control_audit.jsonl"
   },
   {
+   "doc": "CUSIP \u2192 FIGI and today's ticker from OpenFIGI. Resolved to entities point-in-time by cusip_rows.",
    "id": "store:cusip_map",
    "kind": "store",
-   "label": "cusip_map"
+   "kind_detail": "store",
+   "label": "cusip_map",
+   "path": "data_store/cusip_map/v=<n>/data.parquet"
   },
   {
+   "doc": "CUSIPs OpenFIGI could not map, with the reason. Reported, never guessed.",
    "id": "store:cusip_unmapped",
    "kind": "store",
-   "label": "cusip_unmapped"
+   "kind_detail": "store",
+   "label": "cusip_unmapped",
+   "path": "data_store/cusip_unmapped/v=<n>/data.parquet"
   },
   {
+   "doc": "Human-readable derived view: one line per run with status, NAV, targets and orders.",
    "id": "store:decisions.jsonl",
    "kind": "store",
-   "label": "decisions.jsonl"
+   "kind_detail": "state",
+   "label": "decisions.jsonl",
+   "path": "state/<strategy>/decisions.jsonl"
   },
   {
+   "doc": "SEC fails-to-deliver by settlement date.",
+   "id": "store:fails_to_deliver",
+   "kind": "store",
+   "kind_detail": "store",
+   "label": "fails_to_deliver",
+   "path": "data_store/fails_to_deliver/v=<n>/data.parquet"
+  },
+  {
+   "doc": "Insider transactions (Form 4), one row per transaction.",
    "id": "store:form4",
    "kind": "store",
-   "label": "form4"
+   "kind_detail": "store",
+   "label": "form4",
+   "path": "data_store/form4/v=<n>/data.parquet"
   },
   {
+   "doc": "Bitemporal financial facts (contract C5). An original filing and its restatement are separate rows.",
    "id": "store:fundamentals",
    "kind": "store",
-   "label": "fundamentals"
+   "kind_detail": "store",
+   "label": "fundamentals",
+   "path": "data_store/fundamentals/v=<n>/data.parquet"
   },
   {
+   "doc": "13F holdings: one row per (filer, CUSIP, put/call, share type) per filing.",
    "id": "store:holdings13f",
    "kind": "store",
-   "label": "holdings13f"
+   "kind_detail": "store",
+   "label": "holdings13f",
+   "path": "data_store/holdings13f/v=<n>/data.parquet"
   },
   {
+   "doc": "The source of truth of the live runner: a hash-chained, append-only event log. Events: run_started, preflight_completed, decision_computed, order_intent, order_submitted, order_rejected, order_abandoned, order_unknown, order_cancel_requested, order_closed, fill, recon_break, rule_breach, contract_violation, run_halted, run_completed.",
    "id": "store:journal.jsonl",
    "kind": "store",
-   "label": "journal.jsonl"
+   "kind_detail": "state",
+   "label": "journal.jsonl",
+   "path": "state/<strategy>/journal.jsonl"
   },
   {
+   "doc": "Latched kill switch: survives restarts until an operator resets it; every trip and reset audited.",
    "id": "store:killswitch.json",
    "kind": "store",
-   "label": "killswitch.json"
+   "kind_detail": "state",
+   "label": "killswitch.json",
+   "path": "state/<strategy>/killswitch.json (+ killswitch.audit.jsonl)"
   },
   {
+   "doc": "Every backtest is a trial: family, hypothesis, config + hash, metrics, evidence kind, eval window, prereg hash, exploratory and survivorship stamps. Daily returns per trial in Parquet.",
+   "id": "store:ledger.jsonl",
+   "kind": "store",
+   "kind_detail": "research",
+   "label": "ledger.jsonl",
+   "path": "research/ledger.jsonl (+ research/ledger_returns/<trial_id>.parquet)"
+  },
+  {
+   "doc": "Research lifecycle per family: locked, holdout_started, holdout_completed. One lock and one holdout per family, ever.",
    "id": "store:lifecycle.jsonl",
    "kind": "store",
-   "label": "lifecycle.jsonl"
+   "kind_detail": "research",
+   "label": "lifecycle.jsonl",
+   "path": "research/lifecycle/lifecycle.jsonl"
   },
   {
+   "doc": "Artifact lineage: what data, code and parameters produced a feature, label or model.",
    "id": "store:manifest.json",
    "kind": "store",
-   "label": "manifest.json"
+   "kind_detail": "research",
+   "label": "manifest.json",
+   "path": "research/artifacts/<kind>/<name>/<hash>/manifest.json"
   },
   {
+   "doc": "",
    "id": "store:meta.json",
    "kind": "store",
-   "label": "meta.json"
+   "kind_detail": "",
+   "label": "meta.json",
+   "path": ""
   },
   {
+   "doc": "Notes library: note_created / note_updated / note_closed / note_reopened.",
    "id": "store:notes.jsonl",
    "kind": "store",
-   "label": "notes.jsonl"
+   "kind_detail": "state",
+   "label": "notes.jsonl",
+   "path": "state/dashboard/notes.jsonl"
   },
   {
+   "doc": "The paper venue's own state (cash, positions, fills, orders): the broker side of reconciliation.",
    "id": "store:paper_broker.json",
    "kind": "store",
-   "label": "paper_broker.json"
+   "kind_detail": "state",
+   "label": "paper_broker.json",
+   "path": "state/<strategy>/paper_broker.json"
   },
   {
+   "doc": "Brief-topic cadences (daily / weekly / off per area). Never hides ACT or WATCH.",
    "id": "store:preferences.json",
    "kind": "store",
-   "label": "preferences.json"
+   "kind_detail": "state",
+   "label": "preferences.json",
+   "path": "state/dashboard/preferences.json"
   },
   {
+   "doc": "Daily bars, one row per (date, symbol). Contract C1: raw OHLC (what traded), adj_close (splits + dividends).",
    "id": "store:prices",
    "kind": "store",
-   "label": "prices"
+   "kind_detail": "store",
+   "label": "prices",
+   "path": "data_store/prices/v=<n>/data.parquet"
   },
   {
+   "doc": "Company profiles as a provider shows them TODAY. Never history: usable only from fetched_at forward.",
+   "id": "store:profiles",
+   "kind": "store",
+   "kind_detail": "store",
+   "label": "profiles",
+   "path": "data_store/profiles/v=<n>/data.parquet"
+  },
+  {
+   "doc": "Agent prompt records (prompt_record events): the audit record of every LLM call.",
+   "id": "store:prompt cache",
+   "kind": "store",
+   "kind_detail": "research",
+   "label": "prompt cache",
+   "path": "<agents cache path>.jsonl"
+  },
+  {
+   "doc": "Paper-qualification report: checks, pass/fail and sha256 (referenced by a LIVE approval).",
    "id": "store:qualification.json",
    "kind": "store",
-   "label": "qualification.json"
+   "kind_detail": "report",
+   "label": "qualification.json",
+   "path": "reports/qualification.json"
   },
   {
+   "doc": "Point-in-time reference data (contract C1b): sector, industry, shares outstanding per entity.",
    "id": "store:reference",
    "kind": "store",
-   "label": "reference"
+   "kind_detail": "store",
+   "label": "reference",
+   "path": "data_store/reference/v=<n>/data.parquet"
   },
   {
+   "doc": "Point-in-time security master: which entity held which identifier when. No two entities hold one identifier at the same time.",
    "id": "store:secmaster",
    "kind": "store",
-   "label": "secmaster"
+   "kind_detail": "store",
+   "label": "secmaster",
+   "path": "data_store/secmaster/v=<n>/data.parquet"
+  },
+  {
+   "doc": "Vendor universe: every security that traded, dead ones included. The input to secmaster-build and to the csv_universe fetcher.",
+   "id": "store:securities",
+   "kind": "store",
+   "kind_detail": "store",
+   "label": "securities",
+   "path": "data_store/securities/v=<n>/data.parquet (and <vendor dir>/securities.csv)"
+  },
+  {
+   "doc": "FINRA short interest, twice a month per stock.",
+   "id": "store:short_interest",
+   "kind": "store",
+   "kind_detail": "store",
+   "label": "short_interest",
+   "path": "data_store/short_interest/v=<n>/data.parquet"
   },
   {
    "id": "test:test_docs_generated",
@@ -11546,6 +12564,13 @@
    "label": "test_spec17_realdata",
    "n_tests": 11,
    "path": "tests/test_spec17_realdata.py"
+  },
+  {
+   "id": "test:test_spec18_providers",
+   "kind": "test",
+   "label": "test_spec18_providers",
+   "n_tests": 17,
+   "path": "tests/test_spec18_providers.py"
   }
  ]
 }

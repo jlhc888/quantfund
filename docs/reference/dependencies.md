@@ -33,11 +33,11 @@ flowchart TB
     composition -->|1| alpha
     composition -->|1| backtest
     composition -->|1| core
-    composition -->|5| data
+    composition -->|8| data
     composition -->|1| portfolio
     composition -->|2| risk
     core -->|1| risk
-    data -->|11| core
+    data -->|12| core
     execution -->|2| core
     execution -->|4| risk
     features -->|1| core
@@ -54,7 +54,7 @@ flowchart TB
     operator -->|2| backtest
     operator -->|4| composition
     operator -->|6| core
-    operator -->|10| data
+    operator -->|15| data
     operator -->|3| execution
     operator -->|1| features
     operator -->|10| live
@@ -69,6 +69,7 @@ flowchart TB
     research -->|1| risk
     risk -->|1| core
     risk -->|2| data
+    tooling -->|2| data
 ```
 
 ## Dependency rule

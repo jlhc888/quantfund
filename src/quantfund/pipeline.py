@@ -20,6 +20,13 @@ def load_panel(cfg: FundConfig) -> Panel:
                                                seed=d.synthetic_seed, benchmark_symbol=d.benchmark))
     elif d.source == "csv":
         panel = CSVAdapter(d.csv_dir).fetch(d.symbols, d.start, d.end)
+    elif d.source in ("fmp", "equibles"):  # SPEC-18: provider prices; keys from .env
+        from quantfund.data.adapters.base import run
+        from quantfund.data.providers.equibles import EquiblesPriceFetcher
+        from quantfund.data.providers.fmp import FMPPriceFetcher
+
+        f = FMPPriceFetcher() if d.source == "fmp" else EquiblesPriceFetcher()
+        panel = run(f, {"symbols": d.symbols, "start": d.start, "end": d.end})
     elif d.source == "csv_universe":
         from quantfund.data.adapters import CSVUniverseAdapter
 
@@ -45,7 +52,7 @@ def load_facts(store: str):
     out = FactBundle()
     if st.versions("fundamentals"):
         out["fundamentals"] = FactTable.read(st, "fundamentals")
-    for name in ("form4", "holdings13f", "congress"):
+    for name in ("form4", "holdings13f", "congress", "short_interest", "fails_to_deliver", "beneficial_ownership"):
         if st.versions(name):
             out[name] = st.read(name)
     return out

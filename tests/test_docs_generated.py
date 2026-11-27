@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_generated_docs_are_up_to_date():
+    """Includes AC-18.4.3: the generated data_schema.md is current."""
     stale = docgen.stale(ROOT)
     assert not stale, f"regenerate with `uv run quantfund docs`: {stale}"
 

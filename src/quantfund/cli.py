@@ -182,6 +182,61 @@ def congress_fetch(year: int = typer.Option(..., help="disclosure year (the Hous
         con.print(top.to_dict())
 
 
+@app.command("provider-fetch")
+def provider_fetch(provider: str = typer.Option(..., help="fmp | equibles"),
+                   dataset: str = typer.Option(..., help="fmp: prices, universe, profiles, fundamentals, insiders, "
+                                               "congress · equibles: prices, profiles, fundamentals, insiders, congress, "
+                                               "short_interest, fails_to_deliver, beneficial_ownership"),
+                   symbols: str = typer.Option(..., help="comma-separated tickers"),
+                   start: str = typer.Option(None), end: str = typer.Option(None), store: str = "data_store"):
+    """Fetch from a paid provider (SPEC-18; keys QF_FMP_KEY / QF_EQUIBLES_KEY in .env), validate against the data
+    schema, archive raw responses (keys redacted) and append to the store."""
+    from quantfund.data.providers import equibles, fmp
+    from quantfund.data.providers.ingest import ingest
+    from quantfund.data.store import ParquetStore
+
+    raw = Path(store) / "raw" / provider
+    c = fmp.client(cache_dir=raw) if provider == "fmp" else equibles.client(cache_dir=raw)
+    _, rep = ingest(provider, dataset, [s.strip().upper() for s in symbols.split(",") if s.strip()],
+                    ParquetStore(store), c, start=start, end=end)
+    con.print(rep)
+
+
+@app.command()
+def schema(validate: bool = typer.Option(False, help="check every stored dataset against its schema"),
+           store: str = "data_store", name: str = typer.Option(None, help="show one dataset's columns")):
+    """The operational data schema (SPEC-18 §18.4): every dataset and state file, its columns, keys and time
+    columns. Full documentation: docs/reference/data_schema.md."""
+    from quantfund.data import schema as S
+
+    if name:
+        sc = S.get(name)
+        t = Table(title=f"{sc.name} ({sc.kind}) · {sc.location}")
+        for c in ("column", "type", "description"):
+            t.add_column(c)
+        for k, col in sc.columns.items():
+            t.add_row(k + ("" if col.required else " (optional)"), col.dtype, col.doc)
+        con.print(t)
+        con.print({"key": sc.key, "event_time": sc.event_time, "knowledge_time": sc.knowledge_time})
+        return
+    if validate:
+        from quantfund.data.store import ParquetStore
+
+        st, bad = ParquetStore(store), 0
+        for p in sorted(Path(store).iterdir()) if Path(store).exists() else []:
+            if p.is_dir() and st.versions(p.name) and p.name in S.BY_NAME:
+                issues = S.validate(p.name, st.read(p.name))
+                bad += bool(issues)
+                con.print(f"{'OK ' if not issues else 'BAD'} {p.name}: {issues[:3] if issues else st.versions(p.name)[-1]}")
+        raise typer.Exit(1 if bad else 0)
+    t = Table(title="quantfund data schema")
+    for c in ("dataset", "kind", "key", "knowledge time", "location"):
+        t.add_column(c)
+    for sc in S.SCHEMAS:
+        t.add_row(sc.name, sc.kind, ", ".join(sc.key), sc.knowledge_time or "", sc.location)
+    con.print(t)
+
+
 def _dev_view(cfg, panel):
     """Research sees the development window only (SPEC-11); the holdout stays untouched until the lock."""
     return panel.between(end=cfg.research.dev_end) if cfg.research.dev_end else panel

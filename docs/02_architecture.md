@@ -10,7 +10,8 @@ The system started as v1 (SPEC-01…07) and was extended in phases 0–9 (SPEC-0
 | Asset class | Liquid US equities / ETFs; an options pricing, surface and stochastic-vol module | Simplest PIT data; cross-sectional breadth (IR ≈ IC·√BR) |
 | Frequency | Daily bars; decision at close *t*, fill at open *t+1* | Avoids microstructure races (ML4T ch1); costs manageable |
 | Style | Cross-sectional long/short or long-only, target-weight based | Breadth; relative series (Bernut) |
-| Data | Three-stage fetchers with a raw archive: synthetic, CSV, delisting-aware CSV universe, yfinance; SEC EDGAR (XBRL, Form 4, 13F); House PTRs; OpenFIGI | Runs offline by default; every dataset can be re-derived from the archived bytes |
+| Data | Three-stage fetchers with a raw archive: synthetic, CSV, delisting-aware CSV universe, yfinance; SEC EDGAR (XBRL, Form 4, 13F); House PTRs; OpenFIGI; paid providers FMP and Equibles (SPEC-18) | Runs offline by default; every dataset can be re-derived from the archived bytes |
+| Data schema | One registry of every dataset and state file (`data/schema.py`); fetchers validate before writing; generated [reference/data_schema.md](reference/data_schema.md) | The database is documented by the code that writes it |
 | Identifiers | Point-in-time security master (ticker, exch_ticker, CIK, CUSIP, FIGI with validity intervals) | Tickers are reused and firms die; joins must be as of the date |
 | Research | Preregistration, dev window, ledger of every trial, effective-K deflation, PBO, one-shot holdout lock | Selection bias is the main way a backtest lies |
 | Risk | Factor risk model, limits, event rules, latched kill switch, HALT file | Bound the harm before trying to add alpha |
@@ -165,7 +166,8 @@ src/quantfund/
                hash-chained journal), model_registry (LLM training cutoffs)
   data/        panel (C1), store, validate, universe, synthetic + synthetic_facts, facts (C5), reference (C1b),
                secmaster + secmaster_build, fundamentals, insiders, holdings13f, congress, edgar_ingest, evidence,
-               adapters/ (base three-stage fetchers, csv, csv_universe, yfinance, sec, openfigi)
+               adapters/ (base three-stage fetchers, csv, csv_universe, yfinance, sec, openfigi),
+               providers/ (http client, fmp, equibles, prices rebuild, ingest), schema (dataset registry)
   features/    transforms, volatility, momentum, regimes, relative, fracdiff, fundamental, congress, options (VRP)
   labels/      forward returns, triple barrier, uniqueness weights
   models/      preprocessing (split-aware), linear, gbm, pipeline (walk-forward), expected_returns
@@ -207,3 +209,5 @@ src/quantfund/
 | ADR-14 | Factor risk model built in-house (joint WLS, sector sum-to-zero) | Vendor model / two-step estimation | SPEC-10 |
 | ADR-15 | Dashboard is read-only except audited controls that tighten freely and loosen deliberately | Trading from the UI | SPEC-16 |
 | ADR-16 | Generated docs (codebase reference, traceability, knowledge graph) with a staleness test | Hand-maintained module docs | this doc §2.6 |
+| ADR-17 | Paid providers sit behind our own parsers; raw prices rebuilt from split-adjusted bars, split adjustment detected per split; keys only in headers and redacted from archives | Using vendor fields as-is | SPEC-18 |
+| ADR-18 | A schema registry is the single description of every dataset; writes are validated against it | Implicit schemas in each module | SPEC-18 §18.4 |

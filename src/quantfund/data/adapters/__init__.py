@@ -174,3 +174,8 @@ class YFinanceAdapter(_Facade):
 class CSVUniverseAdapter(_Facade):
     def __init__(self, directory: str | Path):
         self.fetcher = CSVUniverseFetcher(directory)
+
+
+# Provider fetchers register themselves on import (SPEC-18); imported here so REGISTRY is complete.
+from quantfund.data.providers import equibles as _equibles  # noqa: E402,F401
+from quantfund.data.providers import fmp as _fmp  # noqa: E402,F401

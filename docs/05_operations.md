@@ -48,12 +48,30 @@ uv run quantfund edgar-fetch --kind form4 --ciks <issuer CIKs, comma-separated>
 ```bash
 uv run quantfund congress-fetch --year 2026
 ```
+```bash
+uv run quantfund provider-fetch --provider equibles --dataset insiders --symbols AAPL,MSFT
+```
+```bash
+uv run quantfund provider-fetch --provider fmp --dataset universe --symbols AAPL,MSFT
+```
+```bash
+uv run quantfund schema --validate
+```
 - `secmaster-build`: ticker history from the vendor's `securities.csv` (it must include delisted companies), CIKs
   and today's tickers cross-checked against EDGAR. Conflicts are printed, never resolved silently.
 - `cusip-map`: OpenFIGI (optional key `QF_OPENFIGI_KEY`). Bad check digits are rejected; unmapped CUSIPs are stored
   in `cusip_unmapped`.
 - `edgar-fetch`: needs `QF_SEC_USER_AGENT` in `.env` (organisation and contact email; the SEC requires it).
 - `congress-fetch`: House PTRs; needs `pdftotext` (`brew install poppler`). Paper-filed PTRs are counted and skipped.
+- `provider-fetch` (SPEC-18): FMP (`QF_FMP_KEY`) or Equibles (`QF_EQUIBLES_KEY`) in `.env`. Datasets:
+  - FMP: `prices`, `universe`, `profiles`, `fundamentals`, `insiders`, `congress`;
+  - Equibles: `prices`, `profiles`, `fundamentals`, `insiders`, `congress`, `short_interest`, `fails_to_deliver`,
+    `beneficial_ownership`.
+
+  Every frame is validated against the schema before it is written, and raw responses go to `data_store/raw/<provider>/`
+  with keys redacted. Mind the quotas: Equibles' free tier is 100 requests a day, and each page counts.
+  For the insider signal prefer Equibles or EDGAR: FMP has no 10b5-1 flag.
+- `schema`: the operational data schema; `--validate` checks every stored dataset, `--name <dataset>` shows one.
 
 Backtests on `csv` or `yfinance` prices are stamped `survivorship_unsafe` and can never be locked. Use
 `data.source: csv_universe` (a delisting-aware export) for any verdict.

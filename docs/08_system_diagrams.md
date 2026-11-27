@@ -9,6 +9,7 @@ layers. The diagrams are written by hand. The import graph, module reference and
 | [reference/codebase.md](reference/codebase.md) | every module by layer: purpose, specs, public API, imports, users, stores, tests |
 | [reference/dependencies.md](reference/dependencies.md) | layer-to-layer import graph and every exception to the dependency rule |
 | [reference/traceability.md](reference/traceability.md) | spec → acceptance criterion → test, with the untested criteria listed |
+| [reference/data_schema.md](reference/data_schema.md) | every dataset and state file: columns, types, keys, event and knowledge time, producers, consumers, and how datasets join |
 | [knowledge_graph.json](knowledge_graph.json) / [knowledge_graph.html](knowledge_graph.html) | one graph tying layers, modules, specs, ACs, tests, CLI commands, stores and docs (open the HTML in a browser) |
 
 Arrow conventions: solid arrows are data flow, dotted arrows are gates and controls, cylinders are persistent
@@ -79,7 +80,10 @@ flowchart LR
         SEC["adapters/sec.py<br/>EDGAR client"]
         FIGI["adapters/openfigi.py<br/>CUSIP → FIGI"]
         HOUSE["congress.py<br/>House Clerk PTRs"]
+        FMPP["providers/fmp.py<br/>prices · delisted · statements<br/>insiders · Congress"]
+        EQP["providers/equibles.py<br/>prices · facts · insiders (10b5-1)<br/>Congress · short interest · FTD · 13D/G"]
     end
+    SCH["data/schema.py<br/>every dataset's columns, key,<br/>event + knowledge time"]
     BASE["adapters/base.py<br/>transform_query → extract → transform<br/>raw archive · partial-bar guard"]
     VAL["validate.py<br/>fail-closed checks<br/>cross-source · canaries"]
     STORE[("store.py<br/>versioned Parquet + DuckDB<br/>+ raw bytes")]
@@ -98,6 +102,11 @@ flowchart LR
     SEC --> FUND --> FACTS --> STORE
     FIGI --> SM
     HOUSE --> STORE
+    FMPP --> BASE
+    EQP --> BASE
+    FMPP --> FACTS
+    EQP --> FACTS
+    SCH -.->|"validate before write"| STORE
     SYNF --> FACTS
     SM --> PANEL
     REF --> PANEL
@@ -107,7 +116,10 @@ flowchart LR
     EVID -.->|"available_at ≤ decision"| PANEL
 ```
 Rule: every row carries `available_at`, and every view (`Panel.as_of`, `FactTable.as_of`, delistings) shows only
-what was knowable at that time. Specs: SPEC-01, SPEC-09, SPEC-17 §17.1.
+what was knowable at that time. Provider responses are rebuilt to the same contracts (raw prices from
+split-adjusted bars, knowledge time from acceptance or filing date) and validated against the schema registry; the
+full schema of every dataset is the generated [reference/data_schema.md](reference/data_schema.md). Specs: SPEC-01,
+SPEC-09, SPEC-17 §17.1, SPEC-18.
 
 ## 2. Features & labels (L2)
 ```mermaid
