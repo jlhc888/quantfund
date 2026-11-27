@@ -110,6 +110,7 @@ def _figi_transport(calls, status_seq=None):
 
 
 def test_openfigi_batches_retries_archives_and_reports(tmp_path):
+    """AC-17.1.4: a bad check digit never reaches OpenFIGI; unmapped CUSIPs are reported, never guessed."""
     calls, sleeps = [], []
     base = [f"{i:08d}" for i in range(15)]
     good = ["037833100"] * 3 + ["594918104"] + [b + str(cusip_check_digit(b)) for b in base]
@@ -155,6 +156,7 @@ def _vendor_dir(tmp_path):
 
 
 def test_csv_universe_fetcher_is_pure_reproducible_and_carries_delistings(tmp_path):
+    """AC-17.1.3 (first half): the delisting-aware fetcher is pure and reproducible from its raw archive."""
     d = _vendor_dir(tmp_path)
     f = CSVUniverseFetcher(d)
     params = {"symbols": [], "start": "2020-01-02", "end": "2020-06-30"}
@@ -173,6 +175,7 @@ def test_csv_universe_fetcher_is_pure_reproducible_and_carries_delistings(tmp_pa
 
 
 def test_delisting_return_is_applied(tmp_path):
+    """AC-17.1.3 (second half): a −50% delisting return costs exactly half the position's last-close value."""
     p = run(CSVUniverseFetcher(_vendor_dir(tmp_path)), {"symbols": [], "start": "2020-01-02", "end": "2020-06-30"},
             now=datetime(2026, 11, 27, tzinfo=UTC))
     tg = pd.DataFrame(0.0, index=p.dates, columns=["ABC1", "XYZ"])

@@ -34,6 +34,37 @@ write `HALT`, revoke an approval: name + reason) and **loosens deliberately** (r
 also type the strategy name). Granting approvals and real runs stay CLI-only. Every attempt, including refused ones,
 is appended to `<state_dir>/control_audit.jsonl`. Brief preferences can hide INFO/OK topics but never ACT or WATCH.
 
+## Data ingestion (SPEC-09, SPEC-17)
+Every fetch archives the exact bytes it was served beside the dataset, and appends rows without rewriting history.
+```bash
+uv run quantfund secmaster-build --vendor-dir <vendor export> --edgar
+```
+```bash
+uv run quantfund cusip-map --cusips cusips.txt
+```
+```bash
+uv run quantfund edgar-fetch --kind form4 --ciks <issuer CIKs, comma-separated>
+```
+```bash
+uv run quantfund congress-fetch --year 2026
+```
+- `secmaster-build`: ticker history from the vendor's `securities.csv` (it must include delisted companies), CIKs
+  and today's tickers cross-checked against EDGAR. Conflicts are printed, never resolved silently.
+- `cusip-map`: OpenFIGI (optional key `QF_OPENFIGI_KEY`). Bad check digits are rejected; unmapped CUSIPs are stored
+  in `cusip_unmapped`.
+- `edgar-fetch`: needs `QF_SEC_USER_AGENT` in `.env` (organisation and contact email; the SEC requires it).
+- `congress-fetch`: House PTRs; needs `pdftotext` (`brew install poppler`). Paper-filed PTRs are counted and skipped.
+
+Backtests on `csv` or `yfinance` prices are stamped `survivorship_unsafe` and can never be locked. Use
+`data.source: csv_universe` (a delisting-aware export) for any verdict.
+
+## Documentation
+After changing code, docstrings or specs, regenerate the generated docs (`docs/reference/`, `docs/knowledge_graph.*`).
+CI should run the `--check` form, which exits 1 when they are stale.
+```bash
+uv run quantfund docs --check
+```
+
 ## Promotion workflow (SPEC-08 §08.4, §08.10)
 ```bash
 uv run quantfund replay --config configs/live.yaml --sessions 500      # backtest⇄live parity must be exact

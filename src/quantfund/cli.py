@@ -650,6 +650,21 @@ def dashboard(port: int = 8501, root: str = typer.Option(".", help="project root
 
 
 @app.command()
+def docs(check: bool = typer.Option(False, help="exit 1 if any generated doc is stale (CI)"),
+         root: str = typer.Option(".", help="project root")):
+    """Regenerate the codebase reference, traceability matrix, layer dependencies and knowledge graph from the
+    source tree, specs and tests (docs/reference/, docs/knowledge_graph.*)."""
+    from quantfund.devtools import docgen
+
+    if check:
+        bad = docgen.stale(root)
+        con.print({"stale": bad} if bad else "generated docs are up to date")
+        raise typer.Exit(1 if bad else 0)
+    changed = docgen.write(root)
+    con.print({"written": changed} if changed else "generated docs already up to date")
+
+
+@app.command()
 def options(S: float = 100, K: float = 105, T: float = 1.0, r: float = 0.05, sigma: float = 0.2, q: float = 0.01):
     """Price a vanilla option with BSM, CRR and MC, and print Greeks."""
     from quantfund.options import bsm, montecarlo, trees

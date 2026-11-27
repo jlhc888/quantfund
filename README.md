@@ -13,8 +13,8 @@ books and a survey of 67 open-source quant repositories:
 - *Options Pricing with Python*
 - *Building AI Agents for Finance*
 
-Every module traces back to a spec (`docs/specs/SPEC-01…16`), and every acceptance criterion `AC-xx.y.z` has a
-matching test. **364 tests pass (7 skipped)**, and the leak linter reports 0 findings.
+Every module traces back to a spec (`docs/specs/SPEC-01…17`), and acceptance criteria `AC-xx.y.z` map to tests
+(see the generated [traceability matrix](docs/reference/traceability.md)). **364 tests pass (7 skipped)**, and the leak linter reports 0 findings.
 
 ```
 data (PIT, validated) → features (causal) → signals → target weights → risk overlays → backtest / live
@@ -360,6 +360,15 @@ uv run quantfund options --S 100 --K 105 --T 1 --r 0.05 --sigma 0.2 --q 0.01
 `secmaster-build`, `cusip-map`, `congress-fetch`, `approve`, `promotion`, `tca`, `kill`, `kill-reset`, `status` and
 `risk`. `congress-fetch` needs `pdftotext` (`brew install poppler`).
 
+### Documentation
+
+The module reference, traceability matrix, layer dependency graph and knowledge graph are generated from the code,
+specs and tests. Regenerate after changing code or docstrings (a test fails if they are stale):
+
+```bash
+uv run quantfund docs
+```
+
 ### Optional extras
 
 | extra | adds | install |
@@ -384,7 +393,12 @@ code never hard-codes one. Live use of the agent layer also needs the `anthropic
 | [docs/05_operations.md](docs/05_operations.md) | Runbook: schedule, brief, dashboard, kill switch, incidents, promotion, going live |
 | [docs/06_repo_survey.md](docs/06_repo_survey.md) | Survey of 67 quant/finance repos: verdicts, best ideas, red flags |
 | [docs/07_improvement_plan.md](docs/07_improvement_plan.md) | Defects found, the seven themes, the phased roadmap |
-| [docs/specs/](docs/specs/) | SPEC-01…16 (built) and SPEC-17 (specified), each with acceptance criteria mapped to tests |
+| [docs/08_system_diagrams.md](docs/08_system_diagrams.md) | One diagram per layer (data, features, alpha/ML, agents, portfolio, risk, backtest, research, execution, governance, options, operator, smart money) |
+| [docs/reference/codebase.md](docs/reference/codebase.md) | **Generated** module reference: every module's purpose, specs, public API, imports, users, stores and tests |
+| [docs/reference/traceability.md](docs/reference/traceability.md) | **Generated** spec → acceptance criterion → test matrix, with untested criteria listed |
+| [docs/reference/dependencies.md](docs/reference/dependencies.md) | **Generated** layer import graph and every exception to the dependency rule |
+| [docs/knowledge_graph.html](docs/knowledge_graph.html) | **Generated** interactive knowledge graph (layers, modules, specs, ACs, tests, CLI commands, stores, docs); data in [knowledge_graph.json](docs/knowledge_graph.json) |
+| [docs/specs/](docs/specs/) | SPEC-01…16 (built) and SPEC-17 (17a and 17d built), each with acceptance criteria mapped to tests |
 | [docs/research/](docs/research/) | Per-book digests (~50k words) and full repo-group reviews (~48k words) |
 
 ## Package map
