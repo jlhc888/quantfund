@@ -16,7 +16,7 @@ from typing import ClassVar, Protocol
 import pandas as pd
 from pydantic import SecretStr
 
-from quantfund.data.adapters.base import Cut, Query, RawPayload, finish_ohlcv, register, run
+from quantfund.data.adapters.base import REGISTRY, Cut, Query, RawPayload, finish_ohlcv, register, run
 from quantfund.data.panel import Panel
 
 OHLCV = ["date", "symbol", "open", "high", "low", "close", "adj_close", "volume"]
@@ -42,9 +42,11 @@ def _unbundle(q: Query, raw: RawPayload, cut: Cut) -> Panel:
 
 @register
 class CSVFetcher:
-    """One CSV per symbol: date,open,high,low,close,adj_close,volume."""
+    """One CSV per symbol: date,open,high,low,close,adj_close,volume. Survivorship unknown: only the symbols you
+    list, typically today's names."""
 
     name: ClassVar[str] = "csv"
+    survivorship_safe: ClassVar[bool] = False
     credentials: ClassVar[tuple[str, ...]] = ()
     cut: ClassVar[Cut] = Cut()
 
@@ -64,9 +66,11 @@ class CSVFetcher:
 
 @register
 class YFinanceFetcher:
-    """Free, unofficial data — research only (Hands-On ch3: pin versions, cross-check a second source)."""
+    """Free, unofficial data — research only (Hands-On ch3: pin versions, cross-check a second source). Delisted
+    tickers are not served, so any universe built from it is survivorship-biased."""
 
     name: ClassVar[str] = "yfinance"
+    survivorship_safe: ClassVar[bool] = False
     credentials: ClassVar[tuple[str, ...]] = ()
     cut: ClassVar[Cut] = Cut()
 
@@ -92,6 +96,64 @@ class YFinanceFetcher:
         return _unbundle(q, raw, self.cut)
 
 
+@register
+class CSVUniverseFetcher:
+    """Delisting-aware vendor export (SPEC-17 §17.1): ``securities.csv`` lists EVERY security that traded in the
+    window, dead ones included, plus one ``prices/{symbol}.csv`` each. The universe is the file, not a symbol list,
+    so names cannot be cherry-picked. The panel carries the security master and the delistings table."""
+
+    name: ClassVar[str] = "csv_universe"
+    credentials: ClassVar[tuple[str, ...]] = ()
+    cut: ClassVar[Cut] = Cut()
+    survivorship_safe: ClassVar[bool] = True
+
+    def __init__(self, directory: str | Path = "."):
+        self.dir = Path(directory)
+
+    def transform_query(self, params: dict) -> Query:
+        return Query.model_validate({**params, "symbols": []})  # the securities file defines the universe
+
+    def extract(self, q: Query, creds: Mapping[str, SecretStr]) -> RawPayload:
+        files = {"securities.csv": (self.dir / "securities.csv").read_text()}
+        if (self.dir / "ticker_history.csv").exists():
+            files["ticker_history.csv"] = (self.dir / "ticker_history.csv").read_text()
+        sec = pd.read_csv(io.StringIO(files["securities.csv"]), dtype=str)
+        lo, hi = pd.Timestamp(q.start), pd.Timestamp(q.end)
+        live = sec[(pd.to_datetime(sec["first_date"]) <= hi)
+                   & (pd.to_datetime(sec.get("last_date")).fillna(hi) >= lo)] if "last_date" in sec else sec
+        for s in live["symbol"]:
+            files[f"prices/{s}.csv"] = (self.dir / "prices" / f"{s}.csv").read_text()
+        return RawPayload.make(_bundle(files), url=self.dir.resolve().as_uri())
+
+    def transform(self, q: Query, raw: RawPayload) -> Panel:
+        from quantfund.data.secmaster_build import assemble, delistings, from_vendor
+
+        files = json.loads(raw.content)
+        sec = pd.read_csv(io.StringIO(files["securities.csv"]), dtype={"symbol": str, "exch_ticker": str, "cik": str})
+        hist = pd.read_csv(io.StringIO(files["ticker_history.csv"]), dtype=str) if "ticker_history.csv" in files \
+            else None
+        frames = []
+        for k, text in sorted(files.items()):
+            if not k.startswith("prices/"):
+                continue
+            d = pd.read_csv(io.StringIO(text), parse_dates=["date"])
+            d = d[(d["date"] >= pd.Timestamp(q.start)) & (d["date"] <= pd.Timestamp(q.end))]
+            frames.append(d.assign(symbol=k[len("prices/"):-len(".csv")])[OHLCV])
+        panel = finish_ohlcv(pd.concat(frames, ignore_index=True), self.cut)
+        sm, _ = assemble(from_vendor(sec, hist), today=pd.Timestamp(q.end))
+        panel.secmaster = sm
+        panel.delistings = delistings(sec)
+        return panel
+
+
+def survivorship_safe(source: str) -> bool:
+    """Whether a data source can produce a survivorship-safe universe (synthetic data is generated, not selected)."""
+    if source == "synthetic":
+        return True
+    cls = REGISTRY.get(source)
+    return bool(getattr(cls, "survivorship_safe", False))
+
+
 class _Facade:
     fetcher: object
 
@@ -107,3 +169,8 @@ class CSVAdapter(_Facade):
 class YFinanceAdapter(_Facade):
     def __init__(self):
         self.fetcher = YFinanceFetcher()
+
+
+class CSVUniverseAdapter(_Facade):
+    def __init__(self, directory: str | Path):
+        self.fetcher = CSVUniverseFetcher(directory)

@@ -273,6 +273,7 @@ SPEC-08…16, delivered in phases:
 | **6. Agents** | Evidence store; model training-cutoff registry enforced at lock, holdout, approval and promotion; prompt-cache audit; abstain ≠ FLAT; PIT memory; mandate; downgrade-only risk flags; read-only PIT tools (MCP) | 13 | No agent promoted on any pre-cutoff date |
 | **7. Options v2** | Parity forward; Black-76; SSVI surface arbitrage-free by construction; Heston/Bates/Merton via Lewis and COS; calibration; Heston MC; model-free variance; HAR-ridge VRP feature; Greeks convention harness | 14 | Static-arbitrage checks pass on the fitted surface |
 | **8. Operator surface** | Dashboard (strategies, accounts, research sweeps, operations, notes) and an audited control panel | 16 | Every view leaves state byte-identical; every control attempt is audited |
+| **9. Smart money** (17a built: real-data prerequisites; 17b–e specified) | Form 4 roles/clusters/sells, 13F tracked-fund changes, 13D/G activists, Congressional trades, a composite, and a dashboard screener, all timed from public availability and gated like any strategy | 17 | Each component has a ledger verdict on real, delisting-aware data |
 
 ### Defects found in our own code (and fixed)
 
@@ -382,7 +383,7 @@ code never hard-codes one. Live use of the agent layer also needs the `anthropic
 | [docs/05_operations.md](docs/05_operations.md) | Runbook: schedule, brief, dashboard, kill switch, incidents, promotion, going live |
 | [docs/06_repo_survey.md](docs/06_repo_survey.md) | Survey of 67 quant/finance repos: verdicts, best ideas, red flags |
 | [docs/07_improvement_plan.md](docs/07_improvement_plan.md) | Defects found, the seven themes, the phased roadmap |
-| [docs/specs/](docs/specs/) | SPEC-01…16, each with acceptance criteria mapped to tests |
+| [docs/specs/](docs/specs/) | SPEC-01…16 (built) and SPEC-17 (specified), each with acceptance criteria mapped to tests |
 | [docs/research/](docs/research/) | Per-book digests (~50k words) and full repo-group reviews (~48k words) |
 
 ## Package map

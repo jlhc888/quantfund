@@ -20,6 +20,10 @@ def load_panel(cfg: FundConfig) -> Panel:
                                                seed=d.synthetic_seed, benchmark_symbol=d.benchmark))
     elif d.source == "csv":
         panel = CSVAdapter(d.csv_dir).fetch(d.symbols, d.start, d.end)
+    elif d.source == "csv_universe":
+        from quantfund.data.adapters import CSVUniverseAdapter
+
+        panel = CSVUniverseAdapter(d.csv_dir).fetch([], d.start, d.end)
     else:
         panel = YFinanceAdapter().fetch(d.symbols, d.start, d.end)
     if d.facts == "synthetic":
@@ -104,5 +108,8 @@ def compute_targets(panel: Panel, cfg: FundConfig, scores: pd.DataFrame | None =
 def backtest(panel: Panel, cfg: FundConfig, targets: pd.DataFrame | None = None, cost_multiplier: float = 1.0,
              use_overlay: bool = True):
     targets = compute_targets(panel, cfg) if targets is None else targets
-    bc = BacktestConfig(initial_capital=cfg.initial_capital, cost_model=cost_model(cfg).scaled(cost_multiplier))
+    dl = getattr(panel, "delistings", None)
+    dlr = dl["delist_return"].dropna().to_dict() if dl is not None and len(dl) else None
+    bc = BacktestConfig(initial_capital=cfg.initial_capital, cost_model=cost_model(cfg).scaled(cost_multiplier),
+                        delist_returns=dlr)
     return run_backtest(panel, targets, bc, overlay=overlay(cfg) if use_overlay else None)

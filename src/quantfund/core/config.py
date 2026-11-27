@@ -13,7 +13,7 @@ from quantfund.risk.limits import RiskLimits
 
 
 class DataConfig(BaseModel):
-    source: Literal["synthetic", "csv", "yfinance"] = "synthetic"
+    source: Literal["synthetic", "csv", "csv_universe", "yfinance"] = "synthetic"  # csv_universe: SPEC-17 §17.1
     symbols: list[str] = []
     start: str = "2012-01-01"
     end: str = "2023-12-31"

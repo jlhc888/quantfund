@@ -95,6 +95,9 @@ class Panel:
         facts = getattr(self, "facts", None)
         if facts is not None:
             new.facts = facts.as_of(t) if t is not None else facts
+        dl = getattr(self, "delistings", None)
+        if dl is not None:  # a delisting is known only after its last bar (SPEC-17 §17.1)
+            new.delistings = dl[dl["last_date"] < t.tz_convert(None).normalize()] if t is not None else dl
         return new
 
     def as_of(self, t: pd.Timestamp | str) -> Panel:

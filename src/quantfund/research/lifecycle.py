@@ -98,6 +98,8 @@ class CandidateSet(BaseModel):
         for t in trials:
             if t.get("exploratory"):
                 raise LifecycleError(f"{t['trial_id']} is exploratory (outside the prereg grid)")
+            if t.get("survivorship_unsafe"):
+                raise LifecycleError(f"{t['trial_id']} ran on a survivorship-unsafe data source (SPEC-17 §17.1)")
             if t.get("prereg_hash") != prereg.hash():
                 raise LifecycleError(f"{t['trial_id']} was not run under this prereg")
             if t.get("evidence") != "dev_backtest":
@@ -178,6 +180,9 @@ class Lifecycle:
             raise LifecycleError("candidate set was built under a different prereg")
         from quantfund.core.model_registry import contamination
 
+        unsafe = [t for t in cs.trial_ids if self.ledger.get(t).get("survivorship_unsafe")]
+        if unsafe:  # SPEC-17 §17.1: a universe without dead companies cannot support a verdict
+            raise LifecycleError(f"survivorship-unsafe trials in the candidate set: {unsafe[:3]}")
         bad = []
         for tid in cs.trial_ids:  # SPEC-13 §13.5: an agent trial evaluated on pre-cutoff dates measures memory
             tr = self.ledger.get(tid)

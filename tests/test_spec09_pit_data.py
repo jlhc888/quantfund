@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 
 from quantfund.core.config import DataConfig, FundConfig
 from quantfund.data import SyntheticConfig, generate_panel
-from quantfund.data.adapters import CSVFetcher, YFinanceFetcher
+from quantfund.data.adapters import CSVFetcher, CSVUniverseFetcher, YFinanceFetcher
 from quantfund.data.adapters.base import REGISTRY, conformance, reproduce, run
 from quantfund.data.adapters.sec import (
     EdgarClient,
@@ -212,16 +212,32 @@ def _write_csvs(d, syms=("AAA", "BBB"), start="2024-01-02", end="2024-03-28"):
     return list(syms)
 
 
-FIXTURES = {"csv": CSVFetcher, "yfinance": YFinanceFetcher}
+def _csv_payload(tmp_path, params):
+    return CSVFetcher(tmp_path / "csv").extract(CSVFetcher().transform_query(params), {})  # recorded payload
+
+
+def _universe_payload(tmp_path, params):
+    """Delisting-aware vendor export (SPEC-17 §17.1): securities.csv + prices/*.csv, one name dead mid-window."""
+    d = tmp_path / "universe"
+    _write_csvs(d / "prices")
+    pd.DataFrame({"symbol": ["AAA", "BBB"], "cik": ["1", "2"], "first_date": ["2024-01-02", "2024-01-02"],
+                  "last_date": ["", "2024-02-29"], "delist_return": ["", "-0.3"]}).to_csv(d / "securities.csv",
+                                                                                         index=False)
+    f = CSVUniverseFetcher(d)
+    return f.extract(f.transform_query(params), {})
+
+
+FIXTURES = {"csv": (CSVFetcher, _csv_payload), "yfinance": (YFinanceFetcher, _csv_payload),
+            "csv_universe": (CSVUniverseFetcher, _universe_payload)}
 
 
 def test_ac_09_4_3_every_registered_fetcher_passes_conformance(tmp_path):
     assert set(REGISTRY) <= set(FIXTURES), f"fetchers without a fixture: {set(REGISTRY) - set(FIXTURES)}"
     syms = _write_csvs(tmp_path / "csv")
     params = {"symbols": syms, "start": "2024-01-02", "end": "2024-03-28"}
-    fixture = CSVFetcher(tmp_path / "csv").extract(CSVFetcher().transform_query(params), {})  # recorded payload
     for name in REGISTRY:
-        conformance(FIXTURES[name](), fixture, params)  # AC-09.4.1 runs inside, with sockets blocked
+        factory, payload = FIXTURES[name]
+        conformance(factory(), payload(tmp_path, params), params)  # AC-09.4.1 runs inside, with sockets blocked
 
 
 def test_ac_09_4_1_transform_does_no_io(tmp_path):

@@ -17,6 +17,8 @@ treated as reinvested — the same convention as adjusted-price benchmarks.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
@@ -40,6 +42,9 @@ class BacktestConfig:
     adv_window: int = 21
     vol_window: int = 21
     delist_haircut: float = 0.0
+    # SPEC-17 §17.1 (Shumway 1997): a vendor delisting return replaces the haircut for that symbol; dead firms
+    # are sold at last close × (1 + delisting return), not at the last close
+    delist_returns: Mapping[str, float] | None = None
     min_trade_notional: float = 0.0
     # SPEC-08 §08.6: fills capped at a share of trailing (<= t) ADV in shares; None = unlimited (legacy)
     max_participation: float | None = 0.10
@@ -98,6 +103,9 @@ def run_backtest(
     ADVSH = adv_sh.to_numpy(float)
     last_valid = np.array([c[s].last_valid_index() for s in syms], dtype=object)
     last_idx = np.array([dates.get_loc(d) if d is not None else -1 for d in last_valid])
+    dlr = config.delist_returns or {}
+    dl_mult = np.array([1.0 + dlr[s] if s in dlr and np.isfinite(dlr[s]) else 1.0 - config.delist_haircut
+                        for s in syms])
 
     T, N = len(dates), len(syms)
     shares = np.zeros(N)
@@ -124,10 +132,10 @@ def run_backtest(
             # 2) delistings: liquidate at last close on the first day after the last bar
             dl = (last_idx == k - 1) & (shares != 0)
             if dl.any():
-                proceeds = shares[dl] * C_ff[k - 1, dl] * (1 - config.delist_haircut)
+                proceeds = shares[dl] * C_ff[k - 1, dl] * dl_mult[dl]
                 cash += proceeds.sum()
                 for j in np.where(dl)[0]:
-                    trades.append((dates[k], syms[j], -shares[j], C_ff[k - 1, j], 0.0, "delist"))
+                    trades.append((dates[k], syms[j], -shares[j], C_ff[k - 1, j] * dl_mult[j], 0.0, "delist"))
                 shares[dl] = 0.0
             # 3) execute yesterday's decision at today's open
             row = TGT[k - 1]

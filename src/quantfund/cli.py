@@ -111,6 +111,60 @@ def edgar_fetch(kind: str = typer.Option(..., help="fundamentals | form4 | 13f")
     con.print(f"stored {kind} v={v} in {store}/ (raw responses in {cache}/)")
 
 
+@app.command("secmaster-build")
+def secmaster_build(vendor_dir: str = typer.Option(..., help="directory with securities.csv [+ ticker_history.csv]"),
+                    edgar: bool = typer.Option(False, help="cross-check today's tickers against EDGAR (needs "
+                                               "QF_SEC_USER_AGENT)"),
+                    submissions: bool = typer.Option(False, help="also fetch each CIK's submissions (first filing, "
+                                                     "renames, deregistration): one request per CIK"),
+                    store: str = "data_store"):
+    """Security master v2 (SPEC-17 §17.1): ticker history from the vendor, CIKs from EDGAR, conflicts reported."""
+    import pandas as pd
+
+    from quantfund.data.secmaster_build import assemble, from_edgar, from_vendor, load_securities
+    from quantfund.data.store import ParquetStore
+
+    sec, hist = load_securities(vendor_dir)
+    vendor = from_vendor(sec, hist)
+    ed = None
+    if edgar:
+        from quantfund.data.adapters.sec import EdgarClient
+
+        client = EdgarClient(cache_dir=Path(store) / "raw" / "edgar")
+        tick = client.company_tickers()
+        ciks = {str(int(float(c))) for c in sec.get("cik", pd.Series(dtype=str)).dropna()}
+        subs = {c: client.submissions(c) for c in sorted(ciks)} if submissions else None
+        ed = from_edgar(tick, subs)
+    sm, issues = assemble(vendor, ed)
+    ParquetStore(store).write("secmaster", sm.df, {"source": "vendor+edgar" if edgar else "vendor",
+                                                   "issues": len(issues), "contract": "secmaster"})
+    n_dead = int(sec["last_date"].notna().sum()) if "last_date" in sec else 0
+    con.print({"securities": len(sec), "delisted": n_dead, "rows": len(sm.df), "issues": len(issues)})
+    for kind, detail in issues[:20]:
+        con.print(f"  [yellow]{kind}[/yellow] {detail}", highlight=False)
+    if n_dead == 0:
+        con.print("[yellow]no delisted securities in securities.csv: a real multi-year universe always has some; "
+                  "check the vendor export includes dead companies[/yellow]")
+
+
+@app.command("cusip-map")
+def cusip_map(cusips: str = typer.Option(..., help="text file with one CUSIP per line"),
+              store: str = "data_store"):
+    """Map CUSIPs to FIGI and today's ticker via OpenFIGI (optional key QF_OPENFIGI_KEY); raw responses archived,
+    unmapped CUSIPs reported, never guessed (SPEC-17 §17.1)."""
+    from quantfund.data.adapters.openfigi import OpenFIGIClient
+    from quantfund.data.store import ParquetStore
+
+    items = [x.strip() for x in Path(cusips).read_text().splitlines() if x.strip()]
+    mapped, unmapped = OpenFIGIClient(cache_dir=Path(store) / "raw" / "openfigi").map_cusips(items)
+    st = ParquetStore(store)
+    st.write("cusip_map", mapped, {"source": "openfigi", "requested": len(set(items)), "unmapped": len(unmapped)})
+    if len(unmapped):
+        st.write("cusip_unmapped", unmapped, {"source": "openfigi"})
+    con.print({"requested": len(set(items)), "mapped": len(mapped), "unmapped": len(unmapped),
+               "by_reason": unmapped["reason"].value_counts().to_dict() if len(unmapped) else {}})
+
+
 def _dev_view(cfg, panel):
     """Research sees the development window only (SPEC-11); the holdout stays untouched until the lock."""
     return panel.between(end=cfg.research.dev_end) if cfg.research.dev_end else panel
@@ -175,6 +229,7 @@ def backtest(config: str = typer.Option(None), out: str = "reports", family: str
     from quantfund.pipeline import backtest as bt
     from quantfund.pipeline import compute_targets, load_panel
     from quantfund.research.ledger import Ledger, Trial
+    from quantfund.data.adapters import survivorship_safe
     from quantfund.research.report import tearsheet
 
     cfg = _cfg(config)
@@ -199,8 +254,12 @@ def backtest(config: str = typer.Option(None), out: str = "reports", family: str
                   eval_window=(str(res.returns.index[0].date()), str(res.returns.index[-1].date())),
                   evidence="dev_backtest" if cfg.research.dev_end else "full_sample",  # full sample can never be locked
                   prereg_hash=pre.hash() if pre else None,
-                  exploratory=bool(pre and not pre.in_grid(cfg.params)))
+                  exploratory=bool(pre and not pre.in_grid(cfg.params)),
+                  survivorship_unsafe=not survivorship_safe(cfg.data.source))
     ledger.record(trial, returns=res.returns.iloc[1:])
+    if trial.survivorship_unsafe:
+        con.print(f"[yellow]data source '{cfg.data.source}' drops delisted companies: this trial is stamped "
+                  "survivorship_unsafe and can never be locked (SPEC-17 §17.1)[/yellow]")
     cohort = ledger.cohort_report(fam)  # Reality Check hurdle = cash: zero excess return for a long/short book
     k_eff = cohort.get("er_k", 1.0) or 1.0
     text = tearsheet(res, bench, grid, n_trials=max(k_eff, 1.0), title=f"{cfg.name}: {cfg.strategy}")

@@ -25,3 +25,17 @@ def liquid_universe(
         if s in elig:
             elig[s] = False
     return elig
+
+
+def pit_universe(panel: Panel, secmaster=None, **kw) -> pd.DataFrame:
+    """``liquid_universe`` AND the symbol resolves to an entity in the security master on that date (SPEC-17
+    §17.1): a symbol outside every validity interval (not yet listed, already dead, or unknown) is never eligible."""
+    elig = liquid_universe(panel, **kw)
+    sm = secmaster if secmaster is not None else getattr(panel, "secmaster", None)
+    if sm is None:
+        return elig
+    long = elig.stack().rename("ok").reset_index()
+    long.columns = ["date", "symbol", "ok"]
+    ent = sm.resolve_many("ticker", long["symbol"], long["date"])
+    long["ok"] = long["ok"] & ent.notna().to_numpy()
+    return long.pivot(index="date", columns="symbol", values="ok").reindex_like(elig).fillna(False).astype(bool)

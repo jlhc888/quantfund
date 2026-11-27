@@ -10,7 +10,10 @@ from __future__ import annotations
 
 import pandas as pd
 
-ID_TYPES = ("ticker", "cik", "cusip", "isin", "figi")
+# "ticker" is the symbol the price panel uses: unique for all time (a vendor's permanent symbol, e.g. "ABC1" for a
+# dead company whose ticker was later reused). "exch_ticker" is the exchange ticker as traded on a date, which can be
+# reused by a different company; external data (Form 4, Congress, screeners) joins through it (SPEC-17 §17.1).
+ID_TYPES = ("ticker", "exch_ticker", "cik", "cusip", "isin", "figi")
 COLUMNS = ["entity", "id_type", "id_value", "valid_from", "valid_to", "source"]
 
 

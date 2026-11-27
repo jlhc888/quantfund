@@ -149,6 +149,10 @@ class EdgarClient:
     def submissions(self, cik: str | int) -> dict:
         return self.get_json(f"{self.BASE_DATA}/submissions/CIK{self.cik10(cik)}.json")
 
+    def company_tickers(self) -> dict:
+        """Today's ticker -> CIK map (no history; SPEC-17 §17.1 cross-check only)."""
+        return self.get_json(f"{self.BASE_WWW}/files/company_tickers.json")
+
     def company_facts(self, cik: str | int) -> dict:
         return self.get_json(f"{self.BASE_DATA}/api/xbrl/companyfacts/CIK{self.cik10(cik)}.json")
 
