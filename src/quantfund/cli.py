@@ -165,6 +165,23 @@ def cusip_map(cusips: str = typer.Option(..., help="text file with one CUSIP per
                "by_reason": unmapped["reason"].value_counts().to_dict() if len(unmapped) else {}})
 
 
+@app.command("congress-fetch")
+def congress_fetch(year: int = typer.Option(..., help="disclosure year (the House Clerk's <YEAR>FD index)"),
+                   since: str = typer.Option(None, help="only PTRs filed on/after YYYY-MM-DD"),
+                   limit: int = typer.Option(None, help="at most N new PTRs (newest), for a trial run"),
+                   store: str = "data_store"):
+    """House Periodic Transaction Reports (SPEC-17 §17.5): index + electronic PTRs, text via pdftotext, raw bundle
+    archived, rows appended (never rewritten). Paper-filed PTRs are counted and skipped."""
+    from quantfund.data.congress import HouseClient, ingest
+    from quantfund.data.store import ParquetStore
+
+    rows, rep = ingest(HouseClient(cache_dir=Path(store) / "raw" / "house"), ParquetStore(store), year, since, limit)
+    con.print(rep)
+    if len(rows):
+        top = rows[rows["asset_type"] == "ST"].groupby(["exch_ticker", "type"]).size().sort_values().tail(8)
+        con.print(top.to_dict())
+
+
 def _dev_view(cfg, panel):
     """Research sees the development window only (SPEC-11); the holdout stays untouched until the lock."""
     return panel.between(end=cfg.research.dev_end) if cfg.research.dev_end else panel

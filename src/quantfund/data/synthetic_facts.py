@@ -188,9 +188,49 @@ def synth_13f(panel, seed: int = 0, n_filers: int = 60, k: int | None = None, sk
     return df
 
 
+def synth_congress(panel, seed: int = 0, n_members: int = 40, rate: float = 0.01, skill: float = 2.0,
+                   noise_share: float = 0.25) -> pd.DataFrame:
+    """House PTR rows (SPEC-17 §17.5): a member trades a name with probability ``rate`` per session; the side leans
+    toward the sign of the latent alpha (``skill`` = 0 is pure noise). Trades are disclosed 5-45 days later and are
+    ``available_at`` the first session close after the filing date. ``noise_share`` of rows are non-stock assets
+    or unknown tickers, so the resolution report has something to count."""
+    from quantfund.data.congress import available_at
+
+    rng = np.random.default_rng(seed + 731)
+    A = panel.truth["alpha"]
+    close = panel.field("close")
+    syms = [s for s in panel.symbols if s in A.columns]
+    alive = close[syms].notna().to_numpy()
+    a = A[syms].shift(-1).reindex(close.index).ffill().to_numpy()  # leaklint: allow QL001 generator: members know tomorrow's alpha
+    hit = (rng.random(alive.shape) < rate) & alive
+    rows = []
+    sd = np.nanstd(a) or 1.0
+    for i, j in zip(*np.nonzero(hit), strict=True):
+        d = close.index[i]
+        p_buy = 1 / (1 + np.exp(-skill * a[i, j] / sd))
+        typ = "purchase" if rng.random() < p_buy else str(rng.choice(["sale", "partial_sale"]))
+        lo = float(rng.choice([1001, 15001, 50001, 100001]))
+        filed = d + pd.Timedelta(days=int(rng.integers(5, 46)))
+        r = {"doc_id": f"2{seed:02d}{len(rows):06d}", "row": 0, "member": f"Member{int(rng.integers(n_members)):02d}",
+             "district": "XX00", "owner": str(rng.choice(["self", "spouse", "joint"])), "asset": syms[j],
+             "exch_ticker": syms[j], "asset_type": "ST", "type": typ, "tx_date": d,
+             "notification_date": d + pd.Timedelta(days=int(rng.integers(0, 5))), "filed_date": filed,
+             "amount_low": lo, "amount_high": {1001: 15000.0, 15001: 50000.0, 50001: 100000.0, 100001: 250000.0}[lo],
+             "description": None, "available_at": available_at(filed)}
+        u = rng.random()
+        if u < noise_share / 2:
+            r |= {"asset_type": "OT", "exch_ticker": None, "asset": "Some Fund LP"}
+        elif u < noise_share:
+            r |= {"exch_ticker": "ZZZZ", "asset": "Unknown Corp"}
+        rows.append(r)
+    from quantfund.data.congress import COLUMNS
+
+    return pd.DataFrame(rows, columns=COLUMNS)
+
+
 def attach_synthetic_facts(panel, seed: int = 0) -> None:
     panel.facts = FactBundle(fundamentals=synth_fundamentals(panel, seed), form4=synth_form4(panel, seed),
-                             holdings13f=synth_13f(panel, seed))
+                             holdings13f=synth_13f(panel, seed), congress=synth_congress(panel, seed))
 
 
-__all__ = ["FactBundle", "attach_synthetic_facts", "synth_13f", "synth_form4", "synth_fundamentals"]
+__all__ = ["FactBundle", "attach_synthetic_facts", "synth_13f", "synth_congress", "synth_form4", "synth_fundamentals"]

@@ -174,6 +174,18 @@ def ownership_breadth(panel: Panel, p: dict) -> pd.DataFrame:
     return _mask(transforms.cs_rank(breadth - breadth.shift(p.get("lag", 63))), _universe(panel, p))
 
 
+@register("congress_net_buy")
+def congress_net_buy(panel: Panel, p: dict) -> pd.DataFrame:
+    """SPEC-17 §17.5. Hypothesis (contested in the literature): members of Congress trade on policy information.
+    Score = rank of distinct members buying minus selling over ``window_days`` after DISCLOSURE (up to 45 days
+    after the trade); tickers resolved point-in-time on the trade date; non-stock assets excluded."""
+    from quantfund.features.congress import congress_activity
+
+    _need_facts(panel, "congress")
+    net, _ = congress_activity(panel, p.get("window_days", 30), p.get("weight", "count"))
+    return _mask(transforms.cs_rank(net), _universe(panel, p))
+
+
 def register_agent_strategy(spec, llm, cache, **kw) -> str:
     """Register an LLM agent variant as strategy ``agent:{id}@{prompt_version}:{model_id}`` (SPEC-13 §13.5)."""
     from quantfund.agents.strategy import make_agent_strategy

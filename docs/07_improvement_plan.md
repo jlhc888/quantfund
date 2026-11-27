@@ -95,7 +95,7 @@ Phases are ordered by §7.1. Each phase ends with its specs' acceptance tests pa
 | **6. Agents** ✅ done | Evidence store, snapshot/prompt cache, abstain, PIT memory, agent strategies, downgrade-only flags, grounding check, read-only MCP server | SPEC-13 | L | No agent promoted on any pre-cutoff date (enforced) |
 | **7. Options v2** ✅ done | Parity forward, Black-76 IV, eSSVI, CF pricer + Heston/Bates calibration, model-free variance / VRP feature | SPEC-14 | L | Static-arbitrage checks pass on the fitted surface |
 | **8. Operator surface** ✅ done | Dashboard and audited control panel over the existing sources of truth (strategies, accounts, research ledger, brief, notes) | SPEC-16 | M | Every view leaves state byte-identical; every control attempt audited |
-| **9. Smart money** 🟡 17a done (real-data prerequisites); 17b–e specified | Real-data prerequisites (security master v2, CUSIP map, delisting-aware prices); Form 4 v2; 13F tracked-fund changes; 13D/G; Congress PTRs; composite + event study; dashboard screener | SPEC-17 | L | Each component and the composite has a ledger verdict on real, delisting-aware data |
+| **9. Smart money** 🟡 17a (real-data prerequisites) and 17d (Congress trades) done; 17b, 17c, 17e specified | Real-data prerequisites (security master v2, CUSIP map, delisting-aware prices); Form 4 v2; 13F tracked-fund changes; 13D/G; Congress PTRs; composite + event study; dashboard screener | SPEC-17 | L | Each component and the composite has a ledger verdict on real, delisting-aware data |
 
 Phases 0–2 need no new data and no new dependencies. Phase 3 is the gate for everything that uses non-price data.
 

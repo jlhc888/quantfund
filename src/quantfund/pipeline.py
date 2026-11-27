@@ -45,7 +45,7 @@ def load_facts(store: str):
     out = FactBundle()
     if st.versions("fundamentals"):
         out["fundamentals"] = FactTable.read(st, "fundamentals")
-    for name in ("form4", "holdings13f"):
+    for name in ("form4", "holdings13f", "congress"):
         if st.versions(name):
             out[name] = st.read(name)
     return out

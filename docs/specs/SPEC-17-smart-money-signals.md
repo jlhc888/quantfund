@@ -3,7 +3,9 @@
 > **Status:** 17a (§17.1, real-data prerequisites) implemented: `data/secmaster_build.py`,
 > `data/adapters/openfigi.py`, `CSVUniverseFetcher` (`data.source: csv_universe`), delisting returns in the
 > backtest engine, `pit_universe`, the survivorship stamp and its lock refusal, CLI `secmaster-build` and `cusip-map`.
-> 17b–17e are specified, not built. Extends SPEC-09 §09.7 (Form 4) and §09.8 (13F). Adds 13D/G and Congressional
+> 17d (§17.5, Congressional trades) implemented: `data/congress.py`, `features/congress.py`, strategy
+> `congress_net_buy`, synthetic generator `synth_congress`, CLI `congress-fetch`. 17b, 17c and 17e are specified,
+> not built. Extends SPEC-09 §09.7 (Form 4) and §09.8 (13F). Adds 13D/G and Congressional
 > trades, a composite, and a screener view on the dashboard (SPEC-16).
 >
 > **Amendments made in 17a:**
@@ -173,6 +175,23 @@ announcement, so the strategy can only earn post-acceptance drift, and that is a
 * **AC-17.5.1** A trade filed 44 days after `tx_date` is invisible before the session after its filing date.
 * **AC-17.5.2** Paper PTRs never enter the feature, and their count is reported.
 * **AC-17.5.3** The ticker resolution rate is printed in the run summary and stored with the trial.
+
+**Amendments made in 17d:**
+- **Paper filings are detected by DocID.** Electronic PTRs have DocIDs starting with 2. Paper scans start with 8 or
+  9 and have no text layer, so they are listed and counted but never downloaded. An electronic PDF with no
+  `Filing ID #` in its text counts as `no_text`.
+- **The window starts at disclosure, not at the trade.** Live data showed why: in the first five PTRs fetched
+  (November 2026), trades were disclosed a median of 201 days and up to 313 days after the trade, far past the
+  45-day legal limit. A window anchored on the trade date would have expired before most trades were public.
+- **Options and exchanges are excluded by default** (asset type `ST` only; `exchange` rows dropped). Options are a
+  separate trial.
+- **Text extraction** uses `pdftotext -layout` (poppler) inside `extract`. The raw bundle stores the index XML and
+  each PTR's text with the PDF sha256, so `parse_bundle` re-derives the rows offline.
+- **Parsing approach** follows the MIT-licensed day-trader-skill `ptr.py`, rewritten here. The test fixtures are
+  two real PTRs and an excerpt of the 2026 index, taken from the House Clerk (public records).
+- **Planted-signal check.** On the synthetic panel, `congress_net_buy` recovers the planted signal (IC ≈ 0.03,
+  HAC t > 1.5). Re-dating the same rows to the trade date inflates the IC by more than 20%: that is the look-ahead
+  a trade-date screener shows.
 
 ## 17.6 Price and volume context
 Two context features:

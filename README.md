@@ -273,7 +273,7 @@ SPEC-08…16, delivered in phases:
 | **6. Agents** | Evidence store; model training-cutoff registry enforced at lock, holdout, approval and promotion; prompt-cache audit; abstain ≠ FLAT; PIT memory; mandate; downgrade-only risk flags; read-only PIT tools (MCP) | 13 | No agent promoted on any pre-cutoff date |
 | **7. Options v2** | Parity forward; Black-76; SSVI surface arbitrage-free by construction; Heston/Bates/Merton via Lewis and COS; calibration; Heston MC; model-free variance; HAR-ridge VRP feature; Greeks convention harness | 14 | Static-arbitrage checks pass on the fitted surface |
 | **8. Operator surface** | Dashboard (strategies, accounts, research sweeps, operations, notes) and an audited control panel | 16 | Every view leaves state byte-identical; every control attempt is audited |
-| **9. Smart money** (17a built: real-data prerequisites; 17b–e specified) | Form 4 roles/clusters/sells, 13F tracked-fund changes, 13D/G activists, Congressional trades, a composite, and a dashboard screener, all timed from public availability and gated like any strategy | 17 | Each component has a ledger verdict on real, delisting-aware data |
+| **9. Smart money** (17a real-data prerequisites and 17d Congress trades built; 17b, 17c, 17e specified) | Form 4 roles/clusters/sells, 13F tracked-fund changes, 13D/G activists, Congressional trades, a composite, and a dashboard screener, all timed from public availability and gated like any strategy | 17 | Each component has a ledger verdict on real, delisting-aware data |
 
 ### Defects found in our own code (and fixed)
 
@@ -356,8 +356,9 @@ uv run quantfund qualify --config configs/momentum.yaml
 uv run quantfund options --S 100 --K 105 --T 1 --r 0.05 --sigma 0.2 --q 0.01
 ```
 
-`uv run quantfund --help` lists all 24 commands, including `data`, `data-verify`, `edgar-fetch`, `edgar-timing`,
-`approve`, `promotion`, `tca`, `kill`, `kill-reset`, `status` and `risk`.
+`uv run quantfund --help` lists all 27 commands, including `data`, `data-verify`, `edgar-fetch`, `edgar-timing`,
+`secmaster-build`, `cusip-map`, `congress-fetch`, `approve`, `promotion`, `tca`, `kill`, `kill-reset`, `status` and
+`risk`. `congress-fetch` needs `pdftotext` (`brew install poppler`).
 
 ### Optional extras
 
