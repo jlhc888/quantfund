@@ -1,6 +1,33 @@
 {
   "version": "0.0.1",
   "configurations": [
-    {"name": "dashboard", "runtimeExecutable": "uv", "runtimeArgs": ["run", "quantfund", "dashboard", "--port", "8501"], "port": 8501}
+    {
+      "name": "dashboard",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "quantfund",
+        "dashboard",
+        "--port",
+        "8501"
+      ],
+      "port": 8501
+    },
+    {
+      "name": "runs",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "python",
+        "-m",
+        "http.server",
+        "8765",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "runs"
+      ],
+      "port": 8765
+    }
   ]
 }

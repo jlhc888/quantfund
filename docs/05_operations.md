@@ -34,6 +34,14 @@ write `HALT`, revoke an approval: name + reason) and **loosens deliberately** (r
 also type the strategy name). Granting approvals and real runs stay CLI-only. Every attempt, including refused ones,
 is appended to `<state_dir>/control_audit.jsonl`. Brief preferences can hide INFO/OK topics but never ACT or WATCH.
 
+## Run bundles and tear sheets (SPEC-19 §19.1–19.2)
+- Every `quantfund backtest` writes `runs/<run_id>/`, an immutable folder: manifest (config, data hash, code
+  revision, trial id), metrics, daily returns, weights, rankings, trades, factor diagnostics, and three HTML tear
+  sheets (returns, factor, transactions) that open offline. The ledger trial records the `run_id`.
+- `quantfund runs-list`, `quantfund runs-show <id or prefix>`, `quantfund runs-compare <a> <b>`.
+- To browse in the app's preview pane: the `runs` entry in `.claude/launch.json` serves `runs/` on 127.0.0.1:8765.
+- `runs/` is gitignored. Bundles are evidence: do not edit them; a re-run makes a new bundle.
+
 ## Data ingestion (SPEC-09, SPEC-17)
 Every fetch archives the exact bytes it was served beside the dataset, and appends rows without rewriting history.
 ```bash

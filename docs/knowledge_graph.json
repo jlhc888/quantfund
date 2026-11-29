@@ -1246,6 +1246,91 @@
    "target": "spec:SPEC-18"
   },
   {
+   "rel": "part_of",
+   "source": "ac:AC-19.1.1",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.1.2",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.1.3",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.2.1",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.2.2",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.3.1",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.3.2",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.3.3",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.3.4",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.3.5",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.3.6",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.4.1",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.4.2",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.5.1",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.5.2",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.5.3",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-19.6.1",
+   "target": "spec:SPEC-19"
+  },
+  {
    "rel": "uses",
    "source": "cli:approve",
    "target": "module:quantfund.execution.broker"
@@ -1278,7 +1363,17 @@
   {
    "rel": "uses",
    "source": "cli:backtest",
+   "target": "module:quantfund.research.lifecycle"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:backtest",
    "target": "module:quantfund.research.report"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:backtest",
+   "target": "module:quantfund.research.runs"
   },
   {
    "rel": "uses",
@@ -1617,6 +1712,21 @@
   },
   {
    "rel": "uses",
+   "source": "cli:runs-compare",
+   "target": "module:quantfund.research.runs"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:runs-list",
+   "target": "module:quantfund.research.runs"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:runs-show",
+   "target": "module:quantfund.research.runs"
+  },
+  {
+   "rel": "uses",
    "source": "cli:schema",
    "target": "module:quantfund.data"
   },
@@ -1689,6 +1799,11 @@
    "rel": "describes",
    "source": "doc:README.md",
    "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:README.md",
+   "target": "spec:SPEC-19"
   },
   {
    "rel": "describes",
@@ -1779,6 +1894,11 @@
    "rel": "describes",
    "source": "doc:docs/05_operations.md",
    "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:docs/05_operations.md",
+   "target": "spec:SPEC-19"
   },
   {
    "rel": "describes",
@@ -1879,6 +1999,11 @@
    "rel": "describes",
    "source": "doc:docs/07_improvement_plan.md",
    "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:docs/07_improvement_plan.md",
+   "target": "spec:SPEC-19"
   },
   {
    "rel": "describes",
@@ -2538,6 +2663,11 @@
   {
    "rel": "imports",
    "source": "module:quantfund.cli",
+   "target": "module:quantfund.research.runs"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
    "target": "module:quantfund.research.stats"
   },
   {
@@ -2596,6 +2726,11 @@
    "target": "spec:SPEC-18"
   },
   {
+   "rel": "implements",
+   "source": "module:quantfund.cli",
+   "target": "spec:SPEC-19"
+  },
+  {
    "rel": "persists",
    "source": "module:quantfund.cli",
    "target": "store:cusip_map"
@@ -2624,6 +2759,16 @@
    "rel": "persists",
    "source": "module:quantfund.cli",
    "target": "store:killswitch.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.cli",
+   "target": "store:manifest.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.cli",
+   "target": "store:metrics.json"
   },
   {
    "rel": "persists",
@@ -3576,6 +3721,11 @@
    "target": "spec:SPEC-18"
   },
   {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-19"
+  },
+  {
    "rel": "persists",
    "source": "module:quantfund.data.schema",
    "target": "store:approvals.jsonl"
@@ -3594,6 +3744,16 @@
    "rel": "persists",
    "source": "module:quantfund.data.schema",
    "target": "store:decisions.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:factor_summary.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:index.jsonl"
   },
   {
    "rel": "persists",
@@ -3624,6 +3784,11 @@
    "rel": "persists",
    "source": "module:quantfund.data.schema",
    "target": "store:meta.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:metrics.json"
   },
   {
    "rel": "persists",
@@ -5221,6 +5386,11 @@
    "target": "spec:SPEC-17"
   },
   {
+   "rel": "implements",
+   "source": "module:quantfund.research.ledger",
+   "target": "spec:SPEC-19"
+  },
+  {
    "rel": "in_layer",
    "source": "module:quantfund.research.lifecycle",
    "target": "layer:research"
@@ -5332,6 +5502,76 @@
   },
   {
    "rel": "in_layer",
+   "source": "module:quantfund.research.runs",
+   "target": "layer:research"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.research.runs",
+   "target": "module:quantfund.backtest.metrics"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.research.runs",
+   "target": "module:quantfund.core.hashing"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.research.runs",
+   "target": "module:quantfund.core.persist"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.research.runs",
+   "target": "module:quantfund.costs.models"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.research.runs",
+   "target": "module:quantfund.research.forensics"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.research.runs",
+   "target": "module:quantfund.research.ic"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.research.runs",
+   "target": "module:quantfund.research.stats"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.research.runs",
+   "target": "module:quantfund.research.tearsheet_html"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.research.runs",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.research.runs",
+   "target": "store:factor_summary.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.research.runs",
+   "target": "store:index.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.research.runs",
+   "target": "store:manifest.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.research.runs",
+   "target": "store:metrics.json"
+  },
+  {
+   "rel": "in_layer",
    "source": "module:quantfund.research.selection",
    "target": "layer:research"
   },
@@ -5354,6 +5594,26 @@
    "rel": "implements",
    "source": "module:quantfund.research.stats",
    "target": "spec:SPEC-03"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.research.tearsheet_html",
+   "target": "layer:research"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.research.tearsheet_html",
+   "target": "module:quantfund.research.runs"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.research.tearsheet_html",
+   "target": "spec:SPEC-16"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.research.tearsheet_html",
+   "target": "spec:SPEC-19"
   },
   {
    "rel": "in_layer",
@@ -7999,6 +8259,61 @@
    "rel": "tests",
    "source": "test:test_spec18_providers",
    "target": "module:quantfund.devtools.docgen"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_runs",
+   "target": "ac:AC-19.1.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_runs",
+   "target": "ac:AC-19.1.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_runs",
+   "target": "ac:AC-19.1.3"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_runs",
+   "target": "ac:AC-19.2.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_runs",
+   "target": "ac:AC-19.2.2"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_runs",
+   "target": "module:quantfund.cli"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_runs",
+   "target": "module:quantfund.core.config"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_runs",
+   "target": "module:quantfund.pipeline"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_runs",
+   "target": "module:quantfund.research"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_runs",
+   "target": "module:quantfund.research.ledger"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_runs",
+   "target": "module:quantfund.research.runs"
   }
  ],
  "nodes": [
@@ -9497,13 +9812,115 @@
    "spec": "SPEC-18"
   },
   {
+   "id": "ac:AC-19.1.1",
+   "kind": "ac",
+   "label": "AC-19.1.1",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.1.2",
+   "kind": "ac",
+   "label": "AC-19.1.2",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.1.3",
+   "kind": "ac",
+   "label": "AC-19.1.3",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.2.1",
+   "kind": "ac",
+   "label": "AC-19.2.1",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.2.2",
+   "kind": "ac",
+   "label": "AC-19.2.2",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.3.1",
+   "kind": "ac",
+   "label": "AC-19.3.1",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.3.2",
+   "kind": "ac",
+   "label": "AC-19.3.2",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.3.3",
+   "kind": "ac",
+   "label": "AC-19.3.3",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.3.4",
+   "kind": "ac",
+   "label": "AC-19.3.4",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.3.5",
+   "kind": "ac",
+   "label": "AC-19.3.5",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.3.6",
+   "kind": "ac",
+   "label": "AC-19.3.6",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.4.1",
+   "kind": "ac",
+   "label": "AC-19.4.1",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.4.2",
+   "kind": "ac",
+   "label": "AC-19.4.2",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.5.1",
+   "kind": "ac",
+   "label": "AC-19.5.1",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.5.2",
+   "kind": "ac",
+   "label": "AC-19.5.2",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.5.3",
+   "kind": "ac",
+   "label": "AC-19.5.3",
+   "spec": "SPEC-19"
+  },
+  {
+   "id": "ac:AC-19.6.1",
+   "kind": "ac",
+   "label": "AC-19.6.1",
+   "spec": "SPEC-19"
+  },
+  {
    "doc": "Grant an expiring approval for the current config hash (SPEC-08 \u00a708.4)",
    "id": "cli:approve",
    "kind": "cli",
    "label": "quantfund approve"
   },
   {
-   "doc": "Backtest on the dev window with costs, cost grid and tear sheet; records a trial (with its returns) in the hash-chained ledger, so effective-K deflation, PBO and the Reality Check see every attempt",
+   "doc": "Backtest on the dev window with costs, cost grid and tear sheets; writes an immutable run bundle and records a trial (with its returns and run id) in the hash-chained ledger, so effective-K deflation, PBO and the Reality Check see every attempt",
    "id": "cli:backtest",
    "kind": "cli",
    "label": "quantfund backtest"
@@ -9651,6 +10068,24 @@
    "id": "cli:run-daily",
    "kind": "cli",
    "label": "quantfund run-daily"
+  },
+  {
+   "doc": "What changed between two run bundles: config keys, data and code identity, headline metrics",
+   "id": "cli:runs-compare",
+   "kind": "cli",
+   "label": "quantfund runs-compare"
+  },
+  {
+   "doc": "List run bundles, newest first, with headline metrics (SPEC-19 \u00a719.1)",
+   "id": "cli:runs-list",
+   "kind": "cli",
+   "label": "quantfund runs-list"
+  },
+  {
+   "doc": "Show one bundle: identity, headline metrics and its files",
+   "id": "cli:runs-show",
+   "kind": "cli",
+   "label": "quantfund runs-show"
   },
   {
    "doc": "The operational data schema (SPEC-18 \u00a718.4): every dataset and state file, its columns, keys and time columns",
@@ -10058,6 +10493,9 @@
     "def schema",
     "def research",
     "def backtest",
+    "def runs_list",
+    "def runs_show",
+    "def runs_compare",
     "def lint",
     "def cohort",
     "def lock",
@@ -10083,7 +10521,7 @@
    "kind": "module",
    "label": "quantfund.cli",
    "layer": "operator",
-   "loc": 745,
+   "loc": 811,
    "path": "quantfund/cli.py"
   },
   {
@@ -10647,7 +11085,7 @@
    "kind": "module",
    "label": "quantfund.data.schema",
    "layer": "data",
-   "loc": 341,
+   "loc": 369,
    "path": "quantfund/data/schema.py"
   },
   {
@@ -11744,7 +12182,7 @@
    "kind": "module",
    "label": "quantfund.research.ledger",
    "layer": "research",
-   "loc": 110,
+   "loc": 111,
    "path": "quantfund/research/ledger.py"
   },
   {
@@ -11797,6 +12235,27 @@
   },
   {
    "api": [
+    "def spec_hash",
+    "def make_run_id",
+    "def monthly_returns",
+    "def contributions",
+    "def factor_data",
+    "def write_bundle",
+    "def index",
+    "def resolve",
+    "def load",
+    "def compare"
+   ],
+   "doc": "Immutable run bundles (SPEC-19 \u00a719.1).",
+   "id": "module:quantfund.research.runs",
+   "kind": "module",
+   "label": "quantfund.research.runs",
+   "layer": "research",
+   "loc": 277,
+   "path": "quantfund/research/runs.py"
+  },
+  {
+   "api": [
     "def effective_trials",
     "def sharpe_se",
     "def pbo_cscv",
@@ -11833,6 +12292,21 @@
    "layer": "research",
    "loc": 138,
    "path": "quantfund/research/stats.py"
+  },
+  {
+   "api": [
+    "def returns_page",
+    "def factor_page",
+    "def transactions_page",
+    "def render_all"
+   ],
+   "doc": "HTML tear sheets built only from a run bundle's files (SPEC-19 \u00a719.2), so any past bundle can be re-rendered.",
+   "id": "module:quantfund.research.tearsheet_html",
+   "kind": "module",
+   "label": "quantfund.research.tearsheet_html",
+   "layer": "research",
+   "loc": 224,
+   "path": "quantfund/research/tearsheet_html.py"
   },
   {
    "api": [],
@@ -12165,6 +12639,13 @@
    "status": "implemented (`data/providers/`, `data/schema.py`, CLI `provider-fetch` and `schema`, generated"
   },
   {
+   "id": "spec:SPEC-19",
+   "kind": "spec",
+   "label": "SPEC-19 Run bundles, scheduled jobs and the production pointer",
+   "path": "docs/specs/SPEC-19-runs-jobs-production.md",
+   "status": "**19a built** (`research/runs.py`, `research/tearsheet_html.py`, CLI `runs-list`, `runs-show`,"
+  },
+  {
    "doc": "Out-of-band stop sentinel: while the file exists no run starts. Its text says who and why.",
    "id": "store:HALT",
    "kind": "store",
@@ -12237,6 +12718,14 @@
    "path": "state/<strategy>/decisions.jsonl"
   },
   {
+   "doc": "",
+   "id": "store:factor_summary.json",
+   "kind": "store",
+   "kind_detail": "",
+   "label": "factor_summary.json",
+   "path": ""
+  },
+  {
    "doc": "SEC fails-to-deliver by settlement date.",
    "id": "store:fails_to_deliver",
    "kind": "store",
@@ -12267,6 +12756,14 @@
    "kind_detail": "store",
    "label": "holdings13f",
    "path": "data_store/holdings13f/v=<n>/data.parquet"
+  },
+  {
+   "doc": "One line per run bundle, appended after the bundle is in place: the list behind `runs-list`.",
+   "id": "store:index.jsonl",
+   "kind": "store",
+   "kind_detail": "research",
+   "label": "index.jsonl",
+   "path": "runs/index.jsonl"
   },
   {
    "doc": "The source of truth of the live runner: a hash-chained, append-only event log. Events: run_started, preflight_completed, decision_computed, order_intent, order_submitted, order_rejected, order_abandoned, order_unknown, order_cancel_requested, order_closed, fill, recon_break, rule_breach, contract_violation, run_halted, run_completed.",
@@ -12301,7 +12798,7 @@
    "path": "research/lifecycle/lifecycle.jsonl"
   },
   {
-   "doc": "Artifact lineage: what data, code and parameters produced a feature, label or model.",
+   "doc": "Artifact lineage: what data, code and parameters produced a feature, label or model. (A run bundle's manifest.json is described under `run bundle`.)",
    "id": "store:manifest.json",
    "kind": "store",
    "kind_detail": "research",
@@ -12314,6 +12811,14 @@
    "kind": "store",
    "kind_detail": "",
    "label": "meta.json",
+   "path": ""
+  },
+  {
+   "doc": "",
+   "id": "store:metrics.json",
+   "kind": "store",
+   "kind_detail": "",
+   "label": "metrics.json",
    "path": ""
   },
   {
@@ -12379,6 +12884,14 @@
    "kind_detail": "store",
    "label": "reference",
    "path": "data_store/reference/v=<n>/data.parquet"
+  },
+  {
+   "doc": "One immutable folder per backtest, written atomically before its ledger trial is recorded. The manifest names everything that produced the result; the rest is enough to re-render every tear sheet. returns.parquet columns: portfolio, gross, benchmark, turnover, costs, equity (by date).",
+   "id": "store:run bundle",
+   "kind": "store",
+   "kind_detail": "research",
+   "label": "run bundle",
+   "path": "runs/<run_id>/ (manifest.json, metrics.json, returns.parquet, weights.parquet, trades.parquet, rankings_latest.csv, weights_latest.csv, contributions.csv, factor.parquet, factor_summary.json, tear sheets)"
   },
   {
    "doc": "Point-in-time security master: which entity held which identifier when. No two entities hold one identifier at the same time.",
@@ -12571,6 +13084,13 @@
    "label": "test_spec18_providers",
    "n_tests": 17,
    "path": "tests/test_spec18_providers.py"
+  },
+  {
+   "id": "test:test_spec19_runs",
+   "kind": "test",
+   "label": "test_spec19_runs",
+   "n_tests": 8,
+   "path": "tests/test_spec19_runs.py"
   }
  ]
 }

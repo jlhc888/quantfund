@@ -14,5 +14,6 @@ wheels/
 /data_store/
 /reports/
 /research/
+/runs/
 .env
 .DS_Store

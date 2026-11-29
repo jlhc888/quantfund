@@ -294,12 +294,16 @@ def research(config: str = typer.Option(None), horizon: int = 21,
 @app.command()
 def backtest(config: str = typer.Option(None), out: str = "reports", family: str = typer.Option(None),
              hypothesis: str = "", no_overlay: bool = False,
-             strategy: str = typer.Option(None, help="override the config's strategy")):
-    """Backtest on the dev window with costs, cost grid and tear sheet; records a trial (with its returns) in the
-    hash-chained ledger, so effective-K deflation, PBO and the Reality Check see every attempt."""
+             strategy: str = typer.Option(None, help="override the config's strategy"),
+             runs: str = typer.Option("runs", help="run bundles folder (SPEC-19 §19.1)")):
+    """Backtest on the dev window with costs, cost grid and tear sheets; writes an immutable run bundle and records a
+    trial (with its returns and run id) in the hash-chained ledger, so effective-K deflation, PBO and the Reality
+    Check see every attempt."""
     from quantfund.core.hashing import frame_hash
     from quantfund.pipeline import backtest as bt
-    from quantfund.pipeline import compute_targets, load_panel
+    from quantfund.pipeline import compute_scores, compute_targets, load_panel
+    from quantfund.research.lifecycle import git_dirty, git_rev
+    from quantfund.research.runs import write_bundle
     from quantfund.research.ledger import Ledger, Trial
     from quantfund.data.adapters import survivorship_safe
     from quantfund.research.report import tearsheet
@@ -310,7 +314,8 @@ def backtest(config: str = typer.Option(None), out: str = "reports", family: str
     full = load_panel(cfg)
     data_hash = frame_hash(full.frame[["date", "symbol", "close"]])
     panel = _dev_view(cfg, full)
-    targets = compute_targets(panel, cfg)
+    scores = compute_scores(panel, cfg)
+    targets = compute_targets(panel, cfg, scores=scores)
     res = bt(panel, cfg, targets, use_overlay=not no_overlay)
     grid = {k: bt(panel, cfg, targets, cost_multiplier=k, use_overlay=not no_overlay).returns for k in (0.0, 2.0, 3.0)}
     grid[1.0] = res.returns
@@ -328,6 +333,14 @@ def backtest(config: str = typer.Option(None), out: str = "reports", family: str
                   prereg_hash=pre.hash() if pre else None,
                   exploratory=bool(pre and not pre.in_grid(cfg.params)),
                   survivorship_unsafe=not survivorship_safe(cfg.data.source))
+    # The bundle is written BEFORE the trial is recorded, so a trial never points at a missing bundle. Its deflation
+    # uses raw K (every trial in the family, this one included): exact, and more conservative than effective K.
+    raw_k = float(ledger.n_trials(fam) + 1)
+    md = tearsheet(res, bench, grid, n_trials=raw_k, title=f"{cfg.name}: {cfg.strategy}")
+    run_id = write_bundle(runs, cfg=cfg, result=res, trial=trial, data_hash=data_hash, code_rev=git_rev(),
+                          dirty=git_dirty(), bench_close=bench, scores=scores,
+                          open_px=panel.field("open", adjusted=True), asset_close=panel.field("close", adjusted=True),
+                          cost_grid=grid, n_trials=raw_k, tearsheet_md=md)
     ledger.record(trial, returns=res.returns.iloc[1:])
     if trial.survivorship_unsafe:
         con.print(f"[yellow]data source '{cfg.data.source}' drops delisted companies: this trial is stamped "
@@ -345,6 +358,59 @@ def backtest(config: str = typer.Option(None), out: str = "reports", family: str
     path.write_text(text)
     con.print(text)
     con.print(f"\n[bold]tear sheet:[/bold] {path}  ·  trial {trial.trial_id} · family '{fam}': {ledger.n_trials(fam)} trials")
+    con.print(f"[bold]run bundle:[/bold] {Path(runs) / run_id}  (open returns_tear_sheet.html)")
+
+
+@app.command("runs-list")
+def runs_list(runs: str = "runs", strategy: str = typer.Option(None), limit: int = 20):
+    """List run bundles, newest first, with headline metrics (SPEC-19 §19.1)."""
+    from rich.table import Table
+
+    from quantfund.research.runs import HEADLINE, index
+
+    rows = [r for r in index(runs) if strategy is None or r["strategy"] == strategy][::-1][:limit]
+    t = Table()
+    t.add_column("run_id", no_wrap=True, min_width=24)
+    for c in ("strategy", "family", "evidence", *HEADLINE):
+        t.add_column(c)
+    for r in rows:
+        t.add_row(r["run_id"], r["strategy"], r["family"], r.get("evidence", ""),
+                  *("—" if r.get(k) is None else f"{r[k]:.3f}" for k in HEADLINE))
+    con.print(t if rows else f"no run bundles in {runs}/")
+
+
+@app.command("runs-show")
+def runs_show(run_id: str = typer.Argument(..., help="run id or unique prefix"), runs: str = "runs"):
+    """Show one bundle: identity, headline metrics and its files."""
+    import json
+
+    from quantfund.research.runs import HEADLINE, resolve
+
+    p = resolve(runs, run_id)
+    m = json.loads((p / "manifest.json").read_text())
+    net = json.loads((p / "metrics.json").read_text())["net"]
+    for k in ("run_id", "strategy", "family", "trial_id", "evidence", "eval_window", "config_hash", "data_source",
+              "data_hash", "code_rev", "code_dirty", "survivorship_unsafe", "created_at"):
+        con.print(f"{k:>20}: {m.get(k)}")
+    con.print("  " + " · ".join(f"{k} {net.get(k):.3f}" for k in HEADLINE if net.get(k) is not None))
+    con.print(f"{'tear sheets':>20}: {p / 'returns_tear_sheet.html'}")
+
+
+@app.command("runs-compare")
+def runs_compare(a: str = typer.Argument(...), b: str = typer.Argument(...), runs: str = "runs"):
+    """What changed between two run bundles: config keys, data and code identity, headline metrics."""
+    from quantfund.research.runs import compare, resolve
+
+    d = compare(resolve(runs, a), resolve(runs, b))
+    con.print(f"[bold]{d['a']}[/bold]  vs  [bold]{d['b']}[/bold]")
+    for section in ("identity", "config"):
+        con.print(f"\n[bold]{section}[/bold]" + ("" if d[section] else ": identical"))
+        for k, (x, y) in d[section].items():
+            con.print(f"  {k}: {x} → {y}")
+    con.print("\n[bold]metrics[/bold]")
+    for k, (x, y) in d["metrics"].items():
+        f = lambda v: "—" if v is None else f"{v:.3f}"  # noqa: E731
+        con.print(f"  {k:>16}: {f(x)} → {f(y)}")
 
 
 @app.command()

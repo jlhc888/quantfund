@@ -42,6 +42,7 @@ class Trial:
     prereg_hash: str | None = None
     exploratory: bool = False  # outside the preregistered grid: can never be locked
     survivorship_unsafe: bool = False  # data source drops dead companies (SPEC-17 §17.1): can never be locked
+    run_id: str | None = None  # run bundle under runs/ (SPEC-19 §19.1); None for trials recorded before bundles
     trial_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     config_hash: str = ""
     git_rev: str = field(default_factory=_git_rev)

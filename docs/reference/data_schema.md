@@ -140,6 +140,8 @@ erDiagram
 | [`ledger.jsonl`](#ledgerjsonl) | research | Every backtest is a trial: family, hypothesis, config + hash, metrics, evidence kind, eval window, prereg hash, exploratory and survivorship stamps | `seq` | — | — | SPEC-03 §03.4, SPEC-11 |
 | [`lifecycle.jsonl`](#lifecyclejsonl) | research | Research lifecycle per family: locked, holdout_started, holdout_completed | `seq` | — | — | SPEC-11 §11.6 |
 | [`manifest.json`](#manifestjson) | research | Artifact lineage: what data, code and parameters produced a feature, label or model | — | — | — | SPEC-11 |
+| [`run bundle`](#run-bundle) | research | One immutable folder per backtest, written atomically before its ledger trial is recorded | `run_id` | — | — | SPEC-19 §19.1 |
+| [`index.jsonl`](#indexjsonl) | research | One line per run bundle, appended after the bundle is in place: the list behind `runs-list` | `run_id` | — | — | SPEC-19 §19.1 |
 | [`prompt cache`](#prompt-cache) | research | Agent prompt records (prompt_record events): the audit record of every LLM call | `seq` | — | — | SPEC-13 §13.2 |
 | [`qualification.json`](#qualificationjson) | report | Paper-qualification report: checks, pass/fail and sha256 (referenced by a LIVE approval) | — | — | — | SPEC-08 §08.10 |
 
@@ -684,7 +686,7 @@ Research lifecycle per family: locked, holdout_started, holdout_completed. One l
 
 ### manifest.json
 
-Artifact lineage: what data, code and parameters produced a feature, label or model.
+Artifact lineage: what data, code and parameters produced a feature, label or model. (A run bundle's manifest.json is described under `run bundle`.)
 
 - **Location:** `research/artifacts/<kind>/<name>/<hash>/manifest.json`
 - **Written by:** research.lineage
@@ -694,6 +696,59 @@ Artifact lineage: what data, code and parameters produced a feature, label or mo
 |---|---|---|---|
 | `spec` | json | yes | artifact spec |
 | `hash` | string | yes | content hash |
+
+### run bundle
+
+One immutable folder per backtest, written atomically before its ledger trial is recorded. The manifest names everything that produced the result; the rest is enough to re-render every tear sheet. returns.parquet columns: portfolio, gross, benchmark, turnover, costs, equity (by date).
+
+- **Location:** `runs/<run_id>/ (manifest.json, metrics.json, returns.parquet, weights.parquet, trades.parquet, rankings_latest.csv, weights_latest.csv, contributions.csv, factor.parquet, factor_summary.json, tear sheets)`
+- **Key:** `run_id`
+- **Written by:** research.runs, cli backtest
+- **Read by:** research.tearsheet_html, cli runs-list, cli runs-show, cli runs-compare
+- **Spec:** SPEC-19 §19.1
+
+| column | type | required | description |
+|---|---|---|---|
+| `run_id` | string | yes | <UTC yyyymmddThhmmss>-<spec hash[:8]> |
+| `spec_hash` | string | yes | hash of config hash, data hash and code revision |
+| `trial_id` | string | yes | ledger trial |
+| `family` | string | yes | research family |
+| `evidence` | string | yes | dev_backtest / full_sample |
+| `eval_window` | json | yes | [start, end] |
+| `config` | json | yes | full config |
+| `config_hash` | string | yes | config hash |
+| `data_hash` | string | yes | close-price panel hash |
+| `data_source` | string | yes | data.source |
+| `survivorship_unsafe` | bool | yes | data drops delisted companies |
+| `code_rev` | string | yes | git revision |
+| `code_dirty` | bool | yes | uncommitted changes |
+| `n_trials` | float | yes | raw K used for the deflated Sharpe |
+| `created_at` | string | yes | UTC ISO time |
+
+### index.jsonl
+
+One line per run bundle, appended after the bundle is in place: the list behind `runs-list`.
+
+- **Location:** `runs/index.jsonl`
+- **Key:** `run_id`
+- **Written by:** research.runs
+- **Read by:** cli runs-list
+- **Spec:** SPEC-19 §19.1
+
+| column | type | required | description |
+|---|---|---|---|
+| `run_id` | string | yes | bundle |
+| `strategy` | string | yes | strategy |
+| `family` | string | yes | family |
+| `trial_id` | string | yes | ledger trial |
+| `evidence` | string | yes | evidence kind |
+| `created_at` | string | yes | UTC ISO time |
+| `cagr` | float | yes | net CAGR |
+| `sharpe` | float | yes | net Sharpe |
+| `sortino` | float | yes | net Sortino |
+| `max_drawdown` | float | yes | net max drawdown |
+| `calmar` | float | yes | net Calmar |
+| `annual_turnover` | float | yes | turnover per year |
 
 ### prompt cache
 
