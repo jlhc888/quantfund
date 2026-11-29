@@ -278,6 +278,7 @@ SPEC-08…16, delivered in phases:
 | **11. Runs, jobs, production** | Immutable run bundles with offline HTML tear sheets; scheduled jobs (one launchd tick) with retries, alerts and housekeeping; numbered production versions with checked promotion and rollback; dashboard run snapshot, runs, jobs and production views | 19 | `run-daily` trades only the promoted config; every job run is recorded and alerts on failure |
 | **12. Broker adapters** (built against fake venues; real-account qualification pending) | Interactive Brokers, Alpaca and moomoo behind our `Broker` protocol: our order id in each venue's client-id field, positions by venue id, base-currency conversion, fills recovered after disconnects, end-of-day reconciliation per venue, an explicit open substitute where a venue lacks market-on-open, fake venues for tests | 20 | Each adapter passes the broker contract suite; each venue climbs the SPEC-08 ladder |
 | **13. Market desk** | Dashboard Desk (indices, world markets, fear and greed composite, sector heatmap, news, unusual volume and options, smart money, Finviz, watchlist), Status (providers, news, brokers), Accounts by broker with rolling beta, Overview of every strategy | 21 | Every view reads files only; every page renders with and without data |
+| **14. Autonomous agents** (specified) | Ops, Researcher, Analyst, Engineer and Reviewer agents in front of the existing gates, through an allowlisted gateway with a hash-chained agent journal, research budgets, protected paths, and capped auto-live under an operator capital policy | 22 | Agents never hold a loosening or trading tool; every action journalled; nothing goes live without a capital policy |
 
 ### Defects found in our own code (and fixed)
 
@@ -409,7 +410,7 @@ code never hard-codes one. Live use of the agent layer also needs the `anthropic
 | [docs/reference/dependencies.md](docs/reference/dependencies.md) | **Generated** layer import graph and every exception to the dependency rule |
 | [docs/reference/data_schema.md](docs/reference/data_schema.md) | **Generated** data schema: every dataset and state file we keep, with columns, keys, event and knowledge time, and how they join |
 | [docs/knowledge_graph.html](docs/knowledge_graph.html) | **Generated** interactive knowledge graph (layers, modules, specs, ACs, tests, CLI commands, stores, docs); data in [knowledge_graph.json](docs/knowledge_graph.json) |
-| [docs/specs/](docs/specs/) | SPEC-01…16, SPEC-18 and SPEC-19 (built), SPEC-17 (17a and 17d built), SPEC-20 (built against fake venues), SPEC-21 (built), each with acceptance criteria mapped to tests |
+| [docs/specs/](docs/specs/) | SPEC-01…16, SPEC-18 and SPEC-19 (built), SPEC-17 (17a and 17d built), SPEC-20 (built against fake venues), SPEC-21 (built), SPEC-22 (specified), each with acceptance criteria mapped to tests |
 | [docs/research/](docs/research/) | Per-book digests (~50k words) and full repo-group reviews (~48k words) |
 
 ## Package map

@@ -1526,6 +1526,106 @@
    "target": "spec:SPEC-21"
   },
   {
+   "rel": "part_of",
+   "source": "ac:AC-22.1.1",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.1.2",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.2.1",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.2.2",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.2.3",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.3.1",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.3.2",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.3.3",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.4.1",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.4.2",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.4.3",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.5.1",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.5.2",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.6.1",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.6.2",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.7.1",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.7.2",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.7.3",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.8.1",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-22.9.1",
+   "target": "spec:SPEC-22"
+  },
+  {
    "rel": "uses",
    "source": "cli:approve",
    "target": "module:quantfund.execution.broker"
@@ -2157,6 +2257,11 @@
   },
   {
    "rel": "describes",
+   "source": "doc:README.md",
+   "target": "spec:SPEC-22"
+  },
+  {
+   "rel": "describes",
    "source": "doc:docs/02_architecture.md",
    "target": "spec:SPEC-01"
   },
@@ -2384,6 +2489,11 @@
    "rel": "describes",
    "source": "doc:docs/07_improvement_plan.md",
    "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:docs/07_improvement_plan.md",
+   "target": "spec:SPEC-22"
   },
   {
    "rel": "describes",
@@ -11678,6 +11788,126 @@
    "spec": "SPEC-21"
   },
   {
+   "id": "ac:AC-22.1.1",
+   "kind": "ac",
+   "label": "AC-22.1.1",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.1.2",
+   "kind": "ac",
+   "label": "AC-22.1.2",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.2.1",
+   "kind": "ac",
+   "label": "AC-22.2.1",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.2.2",
+   "kind": "ac",
+   "label": "AC-22.2.2",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.2.3",
+   "kind": "ac",
+   "label": "AC-22.2.3",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.3.1",
+   "kind": "ac",
+   "label": "AC-22.3.1",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.3.2",
+   "kind": "ac",
+   "label": "AC-22.3.2",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.3.3",
+   "kind": "ac",
+   "label": "AC-22.3.3",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.4.1",
+   "kind": "ac",
+   "label": "AC-22.4.1",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.4.2",
+   "kind": "ac",
+   "label": "AC-22.4.2",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.4.3",
+   "kind": "ac",
+   "label": "AC-22.4.3",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.5.1",
+   "kind": "ac",
+   "label": "AC-22.5.1",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.5.2",
+   "kind": "ac",
+   "label": "AC-22.5.2",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.6.1",
+   "kind": "ac",
+   "label": "AC-22.6.1",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.6.2",
+   "kind": "ac",
+   "label": "AC-22.6.2",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.7.1",
+   "kind": "ac",
+   "label": "AC-22.7.1",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.7.2",
+   "kind": "ac",
+   "label": "AC-22.7.2",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.7.3",
+   "kind": "ac",
+   "label": "AC-22.7.3",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.8.1",
+   "kind": "ac",
+   "label": "AC-22.8.1",
+   "spec": "SPEC-22"
+  },
+  {
+   "id": "ac:AC-22.9.1",
+   "kind": "ac",
+   "label": "AC-22.9.1",
+   "spec": "SPEC-22"
+  },
+  {
    "doc": "Grant an expiring approval for the current config hash (SPEC-08 \u00a708.4)",
    "id": "cli:approve",
    "kind": "cli",
@@ -14811,6 +15041,13 @@
    "label": "SPEC-21 Market desk, system status, broker accounts and strategy overview",
    "path": "docs/specs/SPEC-21-market-desk.md",
    "status": "implemented (`data/market.py`, `features/market_mood.py`, `ops/status.py`, `dashboard/` pages Desk,"
+  },
+  {
+   "id": "spec:SPEC-22",
+   "kind": "spec",
+   "label": "SPEC-22 Autonomous research and operations agents",
+   "path": "docs/specs/SPEC-22-autonomous-agents.md",
+   "status": "specified, not built. Phases:"
   },
   {
    "doc": "Out-of-band stop sentinel: while the file exists no run starts. Its text says who and why.",
