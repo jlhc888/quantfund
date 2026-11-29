@@ -1331,6 +1331,111 @@
    "target": "spec:SPEC-19"
   },
   {
+   "rel": "part_of",
+   "source": "ac:AC-20.1.1",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.1.2",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.1.3",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.2.1",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.3.1",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.3.2",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.3.3",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.4.1",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.4.2",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.4.3",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.4.4",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.4.5",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.4.6",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.5.1",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.5.2",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.5.3",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.6.1",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.6.2",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.7.1",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.7.2",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-20.9.1",
+   "target": "spec:SPEC-20"
+  },
+  {
    "rel": "uses",
    "source": "cli:approve",
    "target": "module:quantfund.execution.broker"
@@ -1877,6 +1982,11 @@
   },
   {
    "rel": "describes",
+   "source": "doc:README.md",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "describes",
    "source": "doc:docs/02_architecture.md",
    "target": "spec:SPEC-01"
   },
@@ -1974,6 +2084,11 @@
    "rel": "describes",
    "source": "doc:docs/05_operations.md",
    "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:docs/05_operations.md",
+   "target": "spec:SPEC-20"
   },
   {
    "rel": "describes",
@@ -2079,6 +2194,11 @@
    "rel": "describes",
    "source": "doc:docs/07_improvement_plan.md",
    "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:docs/07_improvement_plan.md",
+   "target": "spec:SPEC-20"
   },
   {
    "rel": "describes",
@@ -10384,6 +10504,132 @@
    "spec": "SPEC-19"
   },
   {
+   "id": "ac:AC-20.1.1",
+   "kind": "ac",
+   "label": "AC-20.1.1",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.1.2",
+   "kind": "ac",
+   "label": "AC-20.1.2",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.1.3",
+   "kind": "ac",
+   "label": "AC-20.1.3",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.2.1",
+   "kind": "ac",
+   "label": "AC-20.2.1",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.3.1",
+   "kind": "ac",
+   "label": "AC-20.3.1",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.3.2",
+   "kind": "ac",
+   "label": "AC-20.3.2",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.3.3",
+   "kind": "ac",
+   "label": "AC-20.3.3",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.4.1",
+   "kind": "ac",
+   "label": "AC-20.4.1",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.4.2",
+   "kind": "ac",
+   "label": "AC-20.4.2",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.4.3",
+   "kind": "ac",
+   "label": "AC-20.4.3",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.4.4",
+   "kind": "ac",
+   "label": "AC-20.4.4",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.4.5",
+   "kind": "ac",
+   "label": "AC-20.4.5",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.4.6",
+   "kind": "ac",
+   "label": "AC-20.4.6",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.5.1",
+   "kind": "ac",
+   "label": "AC-20.5.1",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.5.2",
+   "kind": "ac",
+   "label": "AC-20.5.2",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.5.3",
+   "kind": "ac",
+   "label": "AC-20.5.3",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.6.1",
+   "kind": "ac",
+   "label": "AC-20.6.1",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.6.2",
+   "kind": "ac",
+   "label": "AC-20.6.2",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.7.1",
+   "kind": "ac",
+   "label": "AC-20.7.1",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.7.2",
+   "kind": "ac",
+   "label": "AC-20.7.2",
+   "spec": "SPEC-20"
+  },
+  {
+   "id": "ac:AC-20.9.1",
+   "kind": "ac",
+   "label": "AC-20.9.1",
+   "spec": "SPEC-20"
+  },
+  {
    "doc": "Grant an expiring approval for the current config hash (SPEC-08 \u00a708.4)",
    "id": "cli:approve",
    "kind": "cli",
@@ -13276,6 +13522,13 @@
    "label": "SPEC-19 Run bundles, scheduled jobs and the production pointer",
    "path": "docs/specs/SPEC-19-runs-jobs-production.md",
    "status": "implemented. **19a** run bundles and HTML tear sheets (`research/runs.py`,"
+  },
+  {
+   "id": "spec:SPEC-20",
+   "kind": "spec",
+   "label": "SPEC-20 Interactive Brokers adapter",
+   "path": "docs/specs/SPEC-20-ib-broker-adapter.md",
+   "status": "specified, not built. Phases: **20a** connection, identity, contracts and a fake IB for tests;"
   },
   {
    "doc": "Out-of-band stop sentinel: while the file exists no run starts. Its text says who and why.",

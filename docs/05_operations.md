@@ -191,6 +191,7 @@ uv run quantfund status                                   # state, last decision
 1. Acknowledge alert. 2. Secure: trip kill switch at the needed level. 3. Classify: **technical** (same inputs → different outputs: fix the bug) vs **statistical** (market changed / overfit: retrain/redesign/retire) vs **market** event. 4. Resume only when components healthy, data validated, root cause known; restart at reduced size or in shadow. 5. Overrides are logged (who/when/why), time-limited, reviewed.
 
 ## Going live with a real broker (extension checklist)
+SPEC-20 specifies the Interactive Brokers adapter that implements this checklist.
 * Implement `Broker` for IB (`ib_async`): IB Gateway (headless), ports 4001 live / 4002 paper, unique clientId per process, `nextValidId`, heartbeat via `reqCurrentTime`, reconnect with exponential backoff, re-subscribe, and **reconcile open orders, executions, positions and account before resuming**.
 * Persist `client_order_id` before submit; on restart query broker before retry.
 * Regulatory: PDT rule ($25k), locate/borrow before short sale, SSR/uptick, MiFID II Art. 17 if applicable.
