@@ -493,20 +493,27 @@ def holdout(config: str = typer.Option(...)):
 @app.command("run-daily")
 def run_daily_cmd(config: str = typer.Option(None), as_of: str = typer.Option(None, help="YYYY-MM-DD; default last bar"),
                   dry_run: bool = False, force: bool = False):
-    """Post-close production run (paper broker). Idempotent, calendar-gated, fail-closed preflight."""
+    """Production run: the paper venue by default, or the real broker in ``execution.venue`` (SPEC-20).
+    Idempotent, calendar-gated, fail-closed preflight."""
     from quantfund.execution.broker import PaperBroker
+    from quantfund.execution.venues.factory import make_broker
     from quantfund.live import run_daily
     from quantfund.pipeline import cost_model, load_panel
 
     cfg = _cfg(config)
     panel = load_panel(cfg)
-    broker = PaperBroker(cfg.initial_capital, cost_model(cfg), state_path=Path(cfg.state_dir) / "paper_broker.json",
-                         fill_mode="next_open")
+    venue = make_broker(cfg)
+    if venue is not None:
+        venue.connect()
+        broker = venue
+    else:
+        broker = PaperBroker(cfg.initial_capital, cost_model(cfg), state_path=Path(cfg.state_dir) / "paper_broker.json",
+                             fill_mode="next_open")
     d = as_of or str(panel.dates[-1].date())
     import pandas as pd
 
     day = pd.Timestamp(d)
-    if broker.open_orders() and not dry_run and day in panel.dates:
+    if venue is None and broker.open_orders() and not dry_run and day in panel.dates:
         # paper venue: yesterday's market-on-open orders fill at today's open, before today's run
         from quantfund.live.replay import liquidity_inputs
 
@@ -520,7 +527,11 @@ def run_daily_cmd(config: str = typer.Option(None), as_of: str = typer.Option(No
         con.print(f"settled {len(filled)} working orders at the {d} open")
     from quantfund.core.notify import Notifier
 
-    out = run_daily(cfg, panel, broker, d, dry_run=dry_run, force=force, notifier=Notifier.from_env(cfg.state_dir))
+    try:
+        out = run_daily(cfg, panel, broker, d, dry_run=dry_run, force=force, notifier=Notifier.from_env(cfg.state_dir))
+    finally:
+        if venue is not None:
+            venue.disconnect()
     con.print(f"[bold]{out.status}[/bold] {out.as_of}")
     if out.detail and not dry_run:
         con.print({k: v for k, v in out.detail.items() if k in ("status", "nav", "n_orders", "n_accepted", "rejected")})
@@ -853,6 +864,109 @@ def production_show(config: str = typer.Option(None)):
     cur = vs[-1]
     match = "matches" if cur["config_hash"] == cfg.config_hash() else "[red]does NOT match[/red]"
     con.print(f"\n[bold]current: v{cur['version']}[/bold] · the config file {match} it")
+
+
+def _venue(cfg):
+    from quantfund.execution.venues.factory import make_broker
+
+    b = make_broker(cfg)
+    if b is None:
+        raise typer.BadParameter("this config has no execution.venue (it uses the paper/shadow venue)")
+    return b
+
+
+@app.command("venue-check")
+def venue_check(config: str = typer.Option(...)):
+    """Read-only broker check: identity, environment, account in USD, mapped positions, open orders, today's fills."""
+    from quantfund.execution.venues.base import ny_session, session_bounds_utc
+
+    cfg = _cfg(config)
+    b = _venue(cfg)
+    b.connect()
+    try:
+        a = b.account()
+        con.print(f"[bold]{b.venue}[/bold] {b.mode.value} · account {b.account_id} · identity checks passed")
+        con.print(f"NAV {a.nav:,.2f} USD · cash {a.cash:,.2f} · buying power {a.buying_power:,.2f}")
+        con.print(f"positions: {b.positions() or 'none'}")
+        con.print(f"open orders: {[(o.client_order_id, o.symbol, o.signed_qty, o.state) for o in b.open_orders()]}")
+        start, _ = session_bounds_utc(ny_session(b.clock()))
+        con.print(f"fills today: {[(f.client_order_id, f.symbol, f.qty, f.price) for f in b.fills(since=start)]}")
+        con.print(f"capabilities: {sorted(c.value for c in b.capabilities())} · open_style {b.open_style}")
+    finally:
+        b.disconnect()
+
+
+@app.command("venue-qualify")
+def venue_qualify(config: str = typer.Option(...), symbols: str = typer.Option(None, help="comma-separated; default: "
+                                                                                         "the config's data.symbols")):
+    """Map strategy symbols to the venue's instruments (exactly one USD stock or ETF, multiplier 1) and save the map."""
+    from quantfund.execution.broker import BrokerRejected
+
+    cfg = _cfg(config)
+    b = _venue(cfg)
+    syms = [s.strip() for s in (symbols.split(",") if symbols else cfg.data.symbols) if s.strip()]
+    if not syms:
+        raise typer.BadParameter("no symbols: pass --symbols or set data.symbols")
+    b.connect()
+    bad = 0
+    try:
+        for s in syms:
+            try:
+                i = b.map.resolve(s, b.transport)
+                con.print(f"  {s}: {i.venue_id} {i.sec_type} {i.currency} tick {i.min_tick or 'default'} "
+                          f"shortable {i.shortable}")
+            except BrokerRejected as e:
+                bad += 1
+                con.print(f"  [red]{e}[/red]")
+    finally:
+        b.disconnect()
+    con.print(f"{len(syms) - bad} mapped, {bad} refused · saved to {cfg.state_dir}/venue_instruments.json")
+    if bad:
+        raise typer.Exit(1)
+
+
+@app.command("venue-reconcile")
+def venue_reconcile(config: str = typer.Option(...), date: str = typer.Option(None, help="NYSE session (default: the "
+                                                                                       "previous session)")):
+    """End-of-day check of the venue's own record against our journal (IB: Flex statement). Breaks are journalled as
+    recon_break and alerted; exit 1 if any."""
+    import os
+
+    from quantfund.core.calendar import previous_session
+    from quantfund.core.notify import Notifier
+    from quantfund.execution.venues.base import ny_session
+    from quantfund.execution.venues.reconcile import FlexClient, eod_breaks, flex_fills, flex_positions, session_window
+    from quantfund.live.runner import StateStore
+
+    cfg = _cfg(config)
+    b = _venue(cfg)
+    session = date or str(previous_session(ny_session(b.clock())).date())
+    start, end = session_window(session)
+    state = StateStore(cfg.state_dir)
+    jf = [e["payload"] for e in state.journal.events("fill") if start <= e["payload"]["time"] < end]
+    if cfg.execution.venue.broker == "ib":
+        xml = FlexClient(os.environ.get("QF_IB_FLEX_TOKEN", ""), os.environ.get("QF_IB_FLEX_QUERY", "")).download()
+        raw = Path(cfg.state_dir) / "venue_eod" / f"ib_flex_{session}.xml"
+        raw.parent.mkdir(parents=True, exist_ok=True)
+        raw.write_bytes(xml)
+        vf, vp = flex_fills(xml, session), flex_positions(xml)
+    else:
+        b.connect()
+        try:
+            vf = [f for f in b.fills(since=start) if f.time < end]
+            vp = b.positions()
+        finally:
+            b.disconnect()
+    breaks = eod_breaks(vf, jf, vp, state.snapshot())
+    if breaks:
+        state.journal.append("recon_break", as_of=session, summary=f"{len(breaks)} end-of-day break(s) vs {b.venue}",
+                             breaks=breaks, source="venue-eod")
+        Notifier.from_env(cfg.state_dir)("\n".join(breaks[:10]), title=f"quantfund {b.venue} reconciliation {session}",
+                                         level="error")
+        for x in breaks:
+            con.print(f"  [red]{x}[/red]")
+        raise typer.Exit(1)
+    con.print(f"{b.venue} {session}: {len(vf)} venue fills, {len(jf)} journal fills, positions match · clean")
 
 
 def _job_runner(root: str, jobs: str):

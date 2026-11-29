@@ -263,6 +263,17 @@ SCHEMAS: list[DatasetSchema] = [
                   "Brief-topic cadences (daily / weekly / off per area). Never hides ACT or WATCH.",
                   _c(topics=("json", "area → cadence"), updated_by=("string", "operator"), updated_at=("string", "when")),
                   producers=("dashboard.controls.Preferences",), spec="SPEC-16"),
+    DatasetSchema("venue_instruments.json", "state", "state/<strategy>/venue_instruments.json",
+                  "Our symbols mapped to each broker's instrument ids (IB conId, Alpaca asset_id, moomoo code), "
+                  "qualified once: exactly one US stock or ETF in USD with multiplier 1. Positions are keyed by these "
+                  "ids; an unmapped position is a reconciliation break.",
+                  _c(venue=("string", "ib | alpaca | moomoo"), symbol=("string", "panel symbol"),
+                     venue_id=("string", "venue instrument id"), sec_type=("string", "STK | ETF"),
+                     currency=("string", "USD"), multiplier=("float", "1"), min_tick=("float", "price increment"),
+                     shortable=("bool", "borrow available; unknown = shorts refused"),
+                     code=("string", "what the venue's order call takes")),
+                  key=("venue", "symbol"), producers=("execution.venues.base.VenueMap", "cli venue-qualify"),
+                  consumers=("execution.venues.base.VenueAdapter",), spec="SPEC-20 §20.1"),
     DatasetSchema("production.jsonl", "state", "state/<strategy>/production.jsonl",
                   "The production pointer: one `version` event per promote or rollback, naming the run bundle and "
                   "config hash the daily run may trade. Append-only; `previous` makes rollback an undo stack.",

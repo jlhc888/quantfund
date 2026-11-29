@@ -44,3 +44,19 @@ jobs:
       - {name: prune, cmd: "ops-prune --apply"}
       - {name: dedupe, cmd: "ops-dedupe-raw"}
       - {name: validate, cmd: "schema --validate"}
+
+  venue-reconcile:            # SPEC-20 §20.6: after daily-trade has ingested yesterday's fills, before the open
+    enabled: false
+    after: daily-trade
+    schedule: {time: "08:00", tz: "America/New_York", days: sessions}
+    expect_by: "09:15"
+    steps:
+      - {name: reconcile, cmd: "venue-reconcile --config configs/momentum.yaml", retries: 2, timeout: 900}
+
+  daily-trade-after-open:     # SPEC-20 §20.5.3: for a venue without market-on-open (moomoo, open_style after_open)
+    enabled: false
+    after: nightly-data
+    schedule: {time: "09:31", tz: "America/New_York", days: sessions}
+    expect_by: "10:00"
+    steps:
+      - {name: run, cmd: "run-daily --config configs/momentum.yaml"}

@@ -190,6 +190,22 @@ uv run quantfund status                                   # state, last decision
 ## Incident response (ML4T ch26)
 1. Acknowledge alert. 2. Secure: trip kill switch at the needed level. 3. Classify: **technical** (same inputs → different outputs: fix the bug) vs **statistical** (market changed / overfit: retrain/redesign/retire) vs **market** event. 4. Resume only when components healthy, data validated, root cause known; restart at reduced size or in shadow. 5. Overrides are logged (who/when/why), time-limited, reviewed.
 
+## Real brokers (SPEC-20)
+- Add a venue to a strategy config:
+  ```yaml
+  execution:
+    venue: {broker: alpaca, mode: paper, account: PA123}   # or ib / moomoo (moomoo needs open_style: after_open)
+  ```
+  Credentials go in `.env` (see `.env.example`). Setting a venue changes the config hash, so grant a new approval.
+- Install a broker's library only when you use it: `uv sync --extra ib` or `uv sync --extra moomoo` (Alpaca needs
+  none). IB needs IB Gateway (under IBC) running and logged in; moomoo needs OpenD running and logged in.
+- `quantfund venue-check --config <cfg>`: read-only connection, identity and account check. Run it first.
+- `quantfund venue-qualify --config <cfg>`: map the universe to the broker's instruments; refusals are listed.
+- `quantfund run-daily --config <cfg>` then trades through the broker. moomoo runs after the open
+  (`daily-trade-after-open` job, 09:31 ET) because it has no market-on-open order.
+- `quantfund venue-reconcile --config <cfg>`: the previous session's fills and positions against the broker's own
+  record (IB: Flex statement); breaks are journalled and alerted. The `venue-reconcile` job runs it after `daily-trade`.
+
 ## Going live with a real broker (extension checklist)
 SPEC-20 specifies the adapters (Interactive Brokers, Alpaca, moomoo) that implement this checklist.
 * Implement `Broker` for IB (`ib_async`): IB Gateway (headless), ports 4001 live / 4002 paper, unique clientId per process, `nextValidId`, heartbeat via `reqCurrentTime`, reconnect with exponential backoff, re-subscribe, and **reconcile open orders, executions, positions and account before resuming**.

@@ -38,7 +38,7 @@ flowchart TB
     composition -->|2| risk
     core -->|1| risk
     data -->|12| core
-    execution -->|2| core
+    execution -->|4| core
     execution -->|4| risk
     features -->|1| core
     features -->|4| data
@@ -53,9 +53,9 @@ flowchart TB
     operator -->|1| alpha
     operator -->|2| backtest
     operator -->|4| composition
-    operator -->|10| core
+    operator -->|11| core
     operator -->|15| data
-    operator -->|3| execution
+    operator -->|6| execution
     operator -->|1| features
     operator -->|11| live
     operator -->|4| options

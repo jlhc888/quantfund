@@ -129,7 +129,8 @@ class StateStore:
 
 def _journal_fill(state: StateStore, f: Fill, included_in_snapshot: bool) -> None:
     state.journal.append("fill", key=fill_key(f), coid=f.client_order_id, symbol=f.symbol, qty=f.qty,
-                         price=f.price, commission=f.commission, time=f.time, included_in_snapshot=included_in_snapshot)
+                         price=f.price, commission=f.commission, time=f.time, included_in_snapshot=included_in_snapshot,
+                         currency=f.currency, commission_currency=f.commission_currency, venue=f.venue)
 
 
 def recover(state: StateStore, broker: Broker, write: bool = True) -> tuple[bool, list[str]]:

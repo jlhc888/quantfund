@@ -1,16 +1,17 @@
 # SPEC-20 — Broker adapters: Interactive Brokers, Alpaca, moomoo
 
-> **Status:** specified, not built. Phases:
-> - **20a** the shared adapter framework: common rules, venue symbol map, capability matrix, fake-venue harness,
->   `execution.broker` config;
-> - **20b** Alpaca, the simplest venue (REST, native client order ids, market-on-open), which proves the framework;
-> - **20c** Interactive Brokers;
-> - **20d** moomoo, the venue with the most constraints (no US auction orders, limited paper trading);
-> - **20e** per-venue reconciliation and the paper qualification run on each venue.
+> **Status:** implemented against in-process fake venues; not yet run against a real account (20e's paper runs and
+> the *verify* items need your accounts). Built:
+> - `execution/venues/base.py`: `VenueAdapter`, `VenueMap`, `RateLimiter`, New York clock helpers;
+> - `alpaca.py` (plain HTTPS, no SDK), `ib.py` (`ib_async` 2.1.0), `moomoo.py` (`moomoo-api` 10.12.7208): API names
+>   were checked against those exact versions, which are pinned in the optional groups `ib` and `moomoo`;
+> - `fakes.py` (one fake per venue), `reconcile.py` (end-of-day comparator, IB Flex client), `factory.py`;
+> - config `execution.venue` (`broker`, `mode`, `account`, `open_style`, `allow_short`, `max_order_notional`,
+>   `host`, `port`, `client_id`, `security_firm`); `run-daily` uses it; CLI `venue-check`, `venue-qualify`,
+>   `venue-reconcile`; jobs `venue-reconcile` and `daily-trade-after-open` (disabled).
 >
-> Venue facts come from each broker's documentation, read on 2026-11-29: Alpaca's Trading API docs, moomoo's
-> OpenAPI docs, IB's API documentation and the `ib_async` / `ib_insync` sources. Items marked *verify* were missing
-> or ambiguous in the docs and are confirmed on a paper or small live account in 20e before anything trades.
+> Venue facts come from each broker's documentation, read on 2026-11-29. Items marked *verify* were missing or
+> ambiguous in the docs and are confirmed on a paper or small live account before anything trades.
 
 **Motivation:** every layer up to execution is built and gated (SPEC-08, SPEC-19), but the only venues are the
 paper and shadow brokers. Real accounts need adapters that implement our `Broker` protocol
@@ -267,6 +268,26 @@ no overnight session, and the docs say US paper trading through the API is being
 - **Promotion:** each venue runs the normal SPEC-08 ladder: `qualify`, ≥ 60 paper sessions with the promotion report
   (moomoo: paper evidence plus the live pilot of §20.5.5), a LIVE approval tied to the qualification report hash,
   then SPEC-19's production version. No venue gets a shortcut.
+
+## Implementation notes (decisions made while building)
+- **Config hashes:** `execution.venue` defaults to `None` and is left out of the hash when unset, so every existing
+  config, lock and approval keeps its hash; setting a venue changes the hash, as an execution change should.
+- **Market orders outside regular hours:** the runner's orders are `MKT`. Outside 09:30–16:00 ET they become
+  market-on-open with `open_style: moo` (IB, Alpaca), or are refused with `open_style: after_open` (moomoo), whose
+  scheduled job runs at 09:31 ET. An `LMT` order without a limit price is priced at its `ref_price`.
+- **Instruments:** qualified on first use and saved to `venue_instruments.json`; `venue-qualify` pre-builds the map
+  for a universe. moomoo's trade context cannot look instruments up, so it accepts well-formed `US.<SYMBOL>` codes
+  (*verify*).
+- **Shorts:** allowed only with `allow_short` and a venue-confirmed borrow (`shortable` and
+  `borrow_status = easy_to_borrow` on Alpaca). IB and moomoo report no borrow data through the calls used, so shorts
+  stay refused there until a borrow check is added.
+- **moomoo fills:** deal rows carry no commission, so moomoo fills report 0 commission and reconciliation compares
+  cash. On paper, one derived fill is reported per order once it closes, so a growing partial fill is never counted
+  twice.
+- **IB corrections:** the latest revision of an execution wins in `fills()`. A correction arriving after the original
+  was already journalled shows up in end-of-day reconciliation as a quantity or position break, not silently.
+- **Reconciliation timing:** `venue-reconcile` runs after `daily-trade` (which ingests the previous session's fills)
+  and before the open, for the previous session.
 
 ## Out of scope
 Options, futures and other multiplied instruments; fractional shares; multi-currency portfolios; bracket,

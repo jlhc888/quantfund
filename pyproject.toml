@@ -29,6 +29,12 @@ ml = [
 data = [
     "yfinance>=1.8.0",
 ]
+ib = [
+    "ib_async==2.1.0",  # SPEC-20 §20.3: API names checked against this version
+]
+moomoo = [
+    "moomoo-api==10.12.7208",  # SPEC-20 §20.5: API names checked against this version
+]
 dashboard = [
     "streamlit>=1.67.0",
 ]

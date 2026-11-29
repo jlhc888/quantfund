@@ -46,6 +46,10 @@ class Fill:
     price: float
     commission: float
     time: str
+    # SPEC-20 §20.1: additive, defaulted fields, so paper/shadow fills and old journals still load
+    currency: str = "USD"
+    commission_currency: str = "USD"
+    venue: str = ""
 
 
 def client_order_id(strategy: str, symbol: str, decision_date: str, version: str = "v1") -> str:

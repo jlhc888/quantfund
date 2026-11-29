@@ -137,6 +137,7 @@ erDiagram
 | [`HALT`](#halt) | state | Out-of-band stop sentinel: while the file exists no run starts | — | — | — | SPEC-08 |
 | [`notes.jsonl`](#notesjsonl) | state | Notes library: note_created / note_updated / note_closed / note_reopened | `seq` | — | — | SPEC-16 |
 | [`preferences.json`](#preferencesjson) | state | Brief-topic cadences (daily / weekly / off per area) | — | — | — | SPEC-16 |
+| [`venue_instruments.json`](#venueinstrumentsjson) | state | Our symbols mapped to each broker's instrument ids (IB conId, Alpaca asset_id, moomoo code), qualified once: exactly one US stock or ETF in USD with multiplier 1 | `venue`, `symbol` | — | — | SPEC-20 §20.1 |
 | [`production.jsonl`](#productionjsonl) | state | The production pointer: one `version` event per promote or rollback, naming the run bundle and config hash the daily run may trade | `seq` | — | — | SPEC-19 §19.5 |
 | [`runs.jsonl`](#runsjsonl) | state | One job_run event per scheduled-job run: status, reason, and per step its status, attempts, exit code and duration | `seq` | — | — | SPEC-19 §19.3 |
 | [`notifications.jsonl`](#notificationsjsonl) | state | Every alert sent by the shared notifier (job runs, daily runs), after redaction | — | — | — | SPEC-19 §19.4 |
@@ -646,6 +647,28 @@ Brief-topic cadences (daily / weekly / off per area). Never hides ACT or WATCH.
 | `topics` | json | yes | area → cadence |
 | `updated_by` | string | yes | operator |
 | `updated_at` | string | yes | when |
+
+### venue_instruments.json
+
+Our symbols mapped to each broker's instrument ids (IB conId, Alpaca asset_id, moomoo code), qualified once: exactly one US stock or ETF in USD with multiplier 1. Positions are keyed by these ids; an unmapped position is a reconciliation break.
+
+- **Location:** `state/<strategy>/venue_instruments.json`
+- **Key:** `venue`, `symbol`
+- **Written by:** execution.venues.base.VenueMap, cli venue-qualify
+- **Read by:** execution.venues.base.VenueAdapter
+- **Spec:** SPEC-20 §20.1
+
+| column | type | required | description |
+|---|---|---|---|
+| `venue` | string | yes | ib / alpaca / moomoo |
+| `symbol` | string | yes | panel symbol |
+| `venue_id` | string | yes | venue instrument id |
+| `sec_type` | string | yes | STK / ETF |
+| `currency` | string | yes | USD |
+| `multiplier` | float | yes | 1 |
+| `min_tick` | float | yes | price increment |
+| `shortable` | bool | yes | borrow available; unknown = shorts refused |
+| `code` | string | yes | what the venue's order call takes |
 
 ### production.jsonl
 

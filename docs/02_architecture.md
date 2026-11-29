@@ -186,6 +186,7 @@ src/quantfund/
   dashboard/   data (read-only views), controls (audited), app (Streamlit)
   devtools/    leaklint, docgen
   ops/         scheduled jobs (job-tick under launchd), backup, prune, raw dedupe
+  execution/venues/  broker adapters: shared VenueAdapter + IB, Alpaca, moomoo transports, fakes, reconciliation
   pipeline.py  composition root
   cli.py       `quantfund …` (27 commands)
 ```
@@ -213,3 +214,4 @@ src/quantfund/
 | ADR-17 | Paid providers sit behind our own parsers; raw prices rebuilt from split-adjusted bars, split adjustment detected per split; keys only in headers and redacted from archives | Using vendor fields as-is | SPEC-18 |
 | ADR-18 | A schema registry is the single description of every dataset; writes are validated against it | Implicit schemas in each module | SPEC-18 §18.4 |
 | ADR-19 | Every backtest writes an immutable run bundle; jobs are lists of CLI commands run by one launchd tick, with the notifier in `core` | Prefect / MLflow as the record; one launchd agent per job | SPEC-19 |
+| ADR-20 | One `VenueAdapter` holds every broker rule; each venue is a thin transport with an in-process fake; Alpaca over plain HTTPS, IB via `ib_async`, moomoo via `moomoo-api`, both optional | Omega; one adapter per broker with duplicated rules | SPEC-20 |

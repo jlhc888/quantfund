@@ -1903,6 +1903,11 @@
   {
    "rel": "uses",
    "source": "cli:run-daily",
+   "target": "module:quantfund.execution.venues.factory"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:run-daily",
    "target": "module:quantfund.live"
   },
   {
@@ -1979,6 +1984,41 @@
    "rel": "uses",
    "source": "cli:tca",
    "target": "module:quantfund.pipeline"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:venue-check",
+   "target": "module:quantfund.execution.venues.base"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:venue-qualify",
+   "target": "module:quantfund.execution.broker"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:venue-reconcile",
+   "target": "module:quantfund.core.calendar"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:venue-reconcile",
+   "target": "module:quantfund.core.notify"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:venue-reconcile",
+   "target": "module:quantfund.execution.venues.base"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:venue-reconcile",
+   "target": "module:quantfund.execution.venues.reconcile"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:venue-reconcile",
+   "target": "module:quantfund.live.runner"
   },
   {
    "rel": "describes",
@@ -2059,6 +2099,11 @@
    "rel": "describes",
    "source": "doc:docs/02_architecture.md",
    "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:docs/02_architecture.md",
+   "target": "spec:SPEC-20"
   },
   {
    "rel": "describes",
@@ -2688,6 +2733,11 @@
   {
    "rel": "imports",
    "source": "module:quantfund.cli",
+   "target": "module:quantfund.core.calendar"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
    "target": "module:quantfund.core.config"
   },
   {
@@ -2799,6 +2849,21 @@
    "rel": "imports",
    "source": "module:quantfund.cli",
    "target": "module:quantfund.execution.tca"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
+   "target": "module:quantfund.execution.venues.base"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
+   "target": "module:quantfund.execution.venues.factory"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
+   "target": "module:quantfund.execution.venues.reconcile"
   },
   {
    "rel": "imports",
@@ -2976,6 +3041,11 @@
    "target": "spec:SPEC-19"
   },
   {
+   "rel": "implements",
+   "source": "module:quantfund.cli",
+   "target": "spec:SPEC-20"
+  },
+  {
    "rel": "persists",
    "source": "module:quantfund.cli",
    "target": "store:cusip_map"
@@ -3094,6 +3164,11 @@
    "rel": "implements",
    "source": "module:quantfund.core.config",
    "target": "spec:SPEC-17"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.core.config",
+   "target": "spec:SPEC-20"
   },
   {
    "rel": "in_layer",
@@ -4026,6 +4101,11 @@
    "target": "spec:SPEC-19"
   },
   {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-20"
+  },
+  {
    "rel": "persists",
    "source": "module:quantfund.data.schema",
    "target": "store:approvals.jsonl"
@@ -4124,6 +4204,11 @@
    "rel": "persists",
    "source": "module:quantfund.data.schema",
    "target": "store:runs.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:venue_instruments.json"
   },
   {
    "rel": "in_layer",
@@ -4421,6 +4506,11 @@
    "target": "spec:SPEC-06"
   },
   {
+   "rel": "implements",
+   "source": "module:quantfund.execution.orders",
+   "target": "spec:SPEC-20"
+  },
+  {
    "rel": "in_layer",
    "source": "module:quantfund.execution.pretrade",
    "target": "layer:execution"
@@ -4484,6 +4574,216 @@
    "rel": "implements",
    "source": "module:quantfund.execution.tca",
    "target": "spec:SPEC-08"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.execution.venues",
+   "target": "layer:execution"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.execution.venues",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.execution.venues.alpaca",
+   "target": "layer:execution"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.alpaca",
+   "target": "module:quantfund.execution.broker"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.alpaca",
+   "target": "module:quantfund.execution.orders"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.alpaca",
+   "target": "module:quantfund.execution.venues.base"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.execution.venues.alpaca",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.execution.venues.base",
+   "target": "layer:execution"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.base",
+   "target": "module:quantfund.core.calendar"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.base",
+   "target": "module:quantfund.core.persist"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.base",
+   "target": "module:quantfund.execution.broker"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.base",
+   "target": "module:quantfund.execution.orders"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.execution.venues.base",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.execution.venues.base",
+   "target": "store:venue_instruments.json"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.execution.venues.factory",
+   "target": "layer:execution"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.factory",
+   "target": "module:quantfund.execution.broker"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.factory",
+   "target": "module:quantfund.execution.venues.alpaca"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.factory",
+   "target": "module:quantfund.execution.venues.base"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.factory",
+   "target": "module:quantfund.execution.venues.ib"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.factory",
+   "target": "module:quantfund.execution.venues.moomoo"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.execution.venues.factory",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.execution.venues.fakes",
+   "target": "layer:execution"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.fakes",
+   "target": "module:quantfund.execution.broker"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.fakes",
+   "target": "module:quantfund.execution.venues.alpaca"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.fakes",
+   "target": "module:quantfund.execution.venues.base"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.fakes",
+   "target": "module:quantfund.execution.venues.ib"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.fakes",
+   "target": "module:quantfund.execution.venues.moomoo"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.execution.venues.fakes",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.execution.venues.ib",
+   "target": "layer:execution"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.ib",
+   "target": "module:quantfund.execution.broker"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.ib",
+   "target": "module:quantfund.execution.orders"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.ib",
+   "target": "module:quantfund.execution.venues.base"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.execution.venues.ib",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.execution.venues.moomoo",
+   "target": "layer:execution"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.moomoo",
+   "target": "module:quantfund.execution.broker"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.moomoo",
+   "target": "module:quantfund.execution.orders"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.moomoo",
+   "target": "module:quantfund.execution.venues.base"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.execution.venues.moomoo",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.execution.venues.reconcile",
+   "target": "layer:execution"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.reconcile",
+   "target": "module:quantfund.execution.orders"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.execution.venues.reconcile",
+   "target": "module:quantfund.execution.venues.base"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.execution.venues.reconcile",
+   "target": "spec:SPEC-20"
   },
   {
    "rel": "in_layer",
@@ -8934,6 +9234,216 @@
    "rel": "tests",
    "source": "test:test_spec19_runs",
    "target": "module:quantfund.research.runs"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.10"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.11"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.12"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.13"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.3"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.4"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.5"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.6"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.7"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.8"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.1.9"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.3.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.3.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.3.3"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.4.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.4.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.4.3"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.5.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.5.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.5.3"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.5.4"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.6.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.6.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec20_venues",
+   "target": "ac:AC-20.8.2"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.core.config"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.core.hashing"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.costs.models"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.execution.broker"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.execution.contract"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.execution.orders"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.execution.tca"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.execution.venues"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.execution.venues.alpaca"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.execution.venues.base"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.execution.venues.factory"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.execution.venues.fakes"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.execution.venues.ib"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.execution.venues.moomoo"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.execution.venues.reconcile"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec20_venues",
+   "target": "module:quantfund.research.ledger"
   }
  ],
  "nodes": [
@@ -10912,7 +11422,7 @@
    "label": "quantfund risk"
   },
   {
-   "doc": "Post-close production run (paper broker)",
+   "doc": "Production run: the paper venue by default, or the real broker in ``execution.venue`` (SPEC-20)",
    "id": "cli:run-daily",
    "kind": "cli",
    "label": "quantfund run-daily"
@@ -10958,6 +11468,24 @@
    "id": "cli:tca",
    "kind": "cli",
    "label": "quantfund tca"
+  },
+  {
+   "doc": "Read-only broker check: identity, environment, account in USD, mapped positions, open orders, today's fills",
+   "id": "cli:venue-check",
+   "kind": "cli",
+   "label": "quantfund venue-check"
+  },
+  {
+   "doc": "Map strategy symbols to the venue's instruments (exactly one USD stock or ETF, multiplier 1) and save the map",
+   "id": "cli:venue-qualify",
+   "kind": "cli",
+   "label": "quantfund venue-qualify"
+  },
+  {
+   "doc": "End-of-day check of the venue's own record against our journal (IB: Flex statement)",
+   "id": "cli:venue-reconcile",
+   "kind": "cli",
+   "label": "quantfund venue-reconcile"
   },
   {
    "id": "doc:README.md",
@@ -11365,6 +11893,9 @@
     "def production_promote",
     "def production_rollback",
     "def production_show",
+    "def venue_check",
+    "def venue_qualify",
+    "def venue_reconcile",
     "def job_run",
     "def job_tick",
     "def job_status",
@@ -11380,7 +11911,7 @@
    "kind": "module",
    "label": "quantfund.cli",
    "layer": "operator",
-   "loc": 1008,
+   "loc": 1122,
    "path": "quantfund/cli.py"
   },
   {
@@ -11419,6 +11950,7 @@
     "class ResearchConfig",
     "class GovernanceConfig",
     "class RulesConfig",
+    "class VenueConfig",
     "class ExecutionConfig",
     "class FundConfig"
    ],
@@ -11427,7 +11959,7 @@
    "kind": "module",
    "label": "quantfund.core.config",
    "layer": "core",
-   "loc": 116,
+   "loc": 141,
    "path": "quantfund/core/config.py"
   },
   {
@@ -11967,7 +12499,7 @@
    "kind": "module",
    "label": "quantfund.data.schema",
    "layer": "data",
-   "loc": 386,
+   "loc": 397,
    "path": "quantfund/data/schema.py"
   },
   {
@@ -12227,7 +12759,7 @@
    "kind": "module",
    "label": "quantfund.execution.orders",
    "layer": "execution",
-   "loc": 82,
+   "loc": 86,
    "path": "quantfund/execution/orders.py"
   },
   {
@@ -12271,6 +12803,130 @@
    "layer": "execution",
    "loc": 83,
    "path": "quantfund/execution/tca.py"
+  },
+  {
+   "api": [],
+   "doc": "Real broker adapters (SPEC-20): a shared framework plus one transport per venue.",
+   "id": "module:quantfund.execution.venues",
+   "kind": "module",
+   "label": "quantfund.execution.venues",
+   "layer": "execution",
+   "loc": 1,
+   "path": "quantfund/execution/venues/__init__.py"
+  },
+  {
+   "api": [
+    "def urllib_http",
+    "class AlpacaTransport"
+   ],
+   "doc": "Alpaca Trading API transport (SPEC-20 \u00a720.4), over plain HTTPS: no SDK, so the fake can sit at the HTTP layer and the real request/response code is what the tests exercise.",
+   "id": "module:quantfund.execution.venues.alpaca",
+   "kind": "module",
+   "label": "quantfund.execution.venues.alpaca",
+   "layer": "execution",
+   "loc": 227,
+   "path": "quantfund/execution/venues/alpaca.py"
+  },
+  {
+   "api": [
+    "class UnmappedPosition",
+    "class CurrencyError",
+    "class VenueStateError",
+    "def ny_now",
+    "def ny_session",
+    "def session_bounds_utc",
+    "def in_regular_hours",
+    "class Instrument",
+    "class OrderSpec",
+    "class VenueOrder",
+    "class VenueFill",
+    "class VenuePosition",
+    "class VenueAccount",
+    "class Transport",
+    "class RateLimiter",
+    "def round_to_tick",
+    "class VenueMap",
+    "class VenueAdapter"
+   ],
+   "doc": "Shared adapter framework for real brokers (SPEC-20 \u00a720.1).",
+   "id": "module:quantfund.execution.venues.base",
+   "kind": "module",
+   "label": "quantfund.execution.venues.base",
+   "layer": "execution",
+   "loc": 523,
+   "path": "quantfund/execution/venues/base.py"
+  },
+  {
+   "api": [
+    "def venue_account",
+    "def make_transport",
+    "def make_broker"
+   ],
+   "doc": "Build the broker a config names (SPEC-20 \u00a720.1). Credentials and account ids come only from the environment.",
+   "id": "module:quantfund.execution.venues.factory",
+   "kind": "module",
+   "label": "quantfund.execution.venues.factory",
+   "layer": "execution",
+   "loc": 52,
+   "path": "quantfund/execution/venues/factory.py"
+  },
+  {
+   "api": [
+    "class FakeAlpacaHTTP",
+    "class FakeIB",
+    "class FakeMoomooCtx",
+    "class FakeVenue",
+    "def fake_adapter"
+   ],
+   "doc": "In-process fake venues (SPEC-20 \u00a720.8): CI never touches the network.",
+   "id": "module:quantfund.execution.venues.fakes",
+   "kind": "module",
+   "label": "quantfund.execution.venues.fakes",
+   "layer": "execution",
+   "loc": 422,
+   "path": "quantfund/execution/venues/fakes.py"
+  },
+  {
+   "api": [
+    "class IBTransport"
+   ],
+   "doc": "Interactive Brokers transport (SPEC-20 \u00a720.3) over ``ib_async`` (the maintained successor of ``ib_insync``).",
+   "id": "module:quantfund.execution.venues.ib",
+   "kind": "module",
+   "label": "quantfund.execution.venues.ib",
+   "layer": "execution",
+   "loc": 214,
+   "path": "quantfund/execution/venues/ib.py"
+  },
+  {
+   "api": [
+    "class MoomooTransport"
+   ],
+   "doc": "moomoo transport (SPEC-20 \u00a720.5) over moomoo's Python SDK (``moomoo-api``) and its OpenD gateway.",
+   "id": "module:quantfund.execution.venues.moomoo",
+   "kind": "module",
+   "label": "quantfund.execution.venues.moomoo",
+   "layer": "execution",
+   "loc": 236,
+   "path": "quantfund/execution/venues/moomoo.py"
+  },
+  {
+   "api": [
+    "class FlexError",
+    "def session_window",
+    "def eod_breaks",
+    "def redact_url",
+    "class FlexClient",
+    "def flex_fills",
+    "def flex_positions"
+   ],
+   "doc": "End-of-day reconciliation against each venue's own record (SPEC-20 \u00a720.6), and the IB Flex client.",
+   "id": "module:quantfund.execution.venues.reconcile",
+   "kind": "module",
+   "label": "quantfund.execution.venues.reconcile",
+   "layer": "execution",
+   "loc": 136,
+   "path": "quantfund/execution/venues/reconcile.py"
   },
   {
    "api": [],
@@ -12543,7 +13199,7 @@
    "kind": "module",
    "label": "quantfund.live.runner",
    "layer": "live",
-   "loc": 414,
+   "loc": 415,
    "path": "quantfund/live/runner.py"
   },
   {
@@ -13594,7 +14250,7 @@
    "kind": "spec",
    "label": "SPEC-20 Broker adapters: Interactive Brokers, Alpaca, moomoo",
    "path": "docs/specs/SPEC-20-broker-adapters.md",
-   "status": "specified, not built. Phases:"
+   "status": "implemented against in-process fake venues; not yet run against a real account (20e's paper runs and"
   },
   {
    "doc": "Out-of-band stop sentinel: while the file exists no run starts. Its text says who and why.",
@@ -13893,6 +14549,14 @@
    "path": "data_store/short_interest/v=<n>/data.parquet"
   },
   {
+   "doc": "Our symbols mapped to each broker's instrument ids (IB conId, Alpaca asset_id, moomoo code), qualified once: exactly one US stock or ETF in USD with multiplier 1. Positions are keyed by these ids; an unmapped position is a reconciliation break.",
+   "id": "store:venue_instruments.json",
+   "kind": "store",
+   "kind_detail": "state",
+   "label": "venue_instruments.json",
+   "path": "state/<strategy>/venue_instruments.json"
+  },
+  {
    "id": "test:test_docs_generated",
    "kind": "test",
    "label": "test_docs_generated",
@@ -14087,6 +14751,13 @@
    "label": "test_spec19_runs",
    "n_tests": 8,
    "path": "tests/test_spec19_runs.py"
+  },
+  {
+   "id": "test:test_spec20_venues",
+   "kind": "test",
+   "label": "test_spec20_venues",
+   "n_tests": 31,
+   "path": "tests/test_spec20_venues.py"
   }
  ]
 }

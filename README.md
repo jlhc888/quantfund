@@ -276,7 +276,7 @@ SPEC-08…16, delivered in phases:
 | **9. Smart money** (17a real-data prerequisites and 17d Congress trades built; 17b, 17c, 17e specified) | Form 4 roles/clusters/sells, 13F tracked-fund changes, 13D/G activists, Congressional trades, a composite, and a dashboard screener, all timed from public availability and gated like any strategy | 17 | Each component has a ledger verdict on real, delisting-aware data |
 | **10. Data providers** | FMP and Equibles: prices (delisted included), corporate actions, fundamentals, insiders, Congress, short interest, fails-to-deliver, 13D/G; one schema registry for every dataset | 18 | Every provider frame validates against the schema; raw prices survive splits |
 | **11. Runs, jobs, production** | Immutable run bundles with offline HTML tear sheets; scheduled jobs (one launchd tick) with retries, alerts and housekeeping; numbered production versions with checked promotion and rollback; dashboard run snapshot, runs, jobs and production views | 19 | `run-daily` trades only the promoted config; every job run is recorded and alerts on failure |
-| **12. Broker adapters** (specified) | Interactive Brokers, Alpaca and moomoo behind our `Broker` protocol: our order id in each venue's client-id field, positions by venue id, base-currency conversion, fills recovered after disconnects, end-of-day reconciliation per venue, an explicit open substitute where a venue lacks market-on-open, fake venues for tests | 20 | Each adapter passes the broker contract suite; each venue climbs the SPEC-08 ladder |
+| **12. Broker adapters** (built against fake venues; real-account qualification pending) | Interactive Brokers, Alpaca and moomoo behind our `Broker` protocol: our order id in each venue's client-id field, positions by venue id, base-currency conversion, fills recovered after disconnects, end-of-day reconciliation per venue, an explicit open substitute where a venue lacks market-on-open, fake venues for tests | 20 | Each adapter passes the broker contract suite; each venue climbs the SPEC-08 ladder |
 
 ### Defects found in our own code (and fixed)
 
@@ -408,7 +408,7 @@ code never hard-codes one. Live use of the agent layer also needs the `anthropic
 | [docs/reference/dependencies.md](docs/reference/dependencies.md) | **Generated** layer import graph and every exception to the dependency rule |
 | [docs/reference/data_schema.md](docs/reference/data_schema.md) | **Generated** data schema: every dataset and state file we keep, with columns, keys, event and knowledge time, and how they join |
 | [docs/knowledge_graph.html](docs/knowledge_graph.html) | **Generated** interactive knowledge graph (layers, modules, specs, ACs, tests, CLI commands, stores, docs); data in [knowledge_graph.json](docs/knowledge_graph.json) |
-| [docs/specs/](docs/specs/) | SPEC-01…16, SPEC-18 and SPEC-19 (built), SPEC-17 (17a and 17d built), SPEC-20 (specified), each with acceptance criteria mapped to tests |
+| [docs/specs/](docs/specs/) | SPEC-01…16, SPEC-18 and SPEC-19 (built), SPEC-17 (17a and 17d built), SPEC-20 (built against fake venues), each with acceptance criteria mapped to tests |
 | [docs/research/](docs/research/) | Per-book digests (~50k words) and full repo-group reviews (~48k words) |
 
 ## Package map

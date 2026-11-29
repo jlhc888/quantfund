@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_serializer
 
 from quantfund.core.hashing import stable_hash
 from quantfund.risk.limits import RiskLimits
@@ -85,9 +85,34 @@ class RulesConfig(BaseModel):
     slippage_n: int = 10
 
 
+class VenueConfig(BaseModel):
+    """A real broker for this strategy (SPEC-20). Credentials never live here: they come from the environment."""
+
+    broker: Literal["ib", "alpaca", "moomoo"]
+    mode: Literal["paper", "live"] = "paper"
+    account: str = ""  # expected account id; empty = read QF_<BROKER>_ACCOUNT from the environment
+    open_style: Literal["moo", "after_open"] = "moo"  # how a market order placed outside RTH executes (§20.5.3)
+    allow_short: bool = False
+    max_order_notional: float | None = None  # live-pilot cap (§20.5.5)
+    host: str = "127.0.0.1"
+    port: int | None = None  # IB: 4002 paper / 4001 live by default; moomoo OpenD: 11111
+    client_id: int = 11  # IB API client id (one per process)
+    security_firm: str = "FUTUMY"  # moomoo SecurityFirm
+
+
 class ExecutionConfig(BaseModel):
     max_participation: float | None = 0.10  # share of trailing ADV a venue may fill per order day
     min_trade_notional: float = 100.0
+    venue: VenueConfig | None = None  # None: the paper/shadow venue (the default for every existing config)
+
+    @model_serializer(mode="wrap")
+    def _drop_unset_venue(self, handler):
+        """An unset venue is left out of every dump, so configs, trials, locks and approvals made before SPEC-20
+        keep their hashes everywhere (not only in ``config_hash``)."""
+        d = handler(self)
+        if isinstance(d, dict) and d.get("venue") is None:
+            d.pop("venue", None)
+        return d
 
 
 class FundConfig(BaseModel):
