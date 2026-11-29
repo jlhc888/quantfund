@@ -1,11 +1,12 @@
 # SPEC-19 — Run bundles, scheduled jobs and the production pointer
 
-> **Status:** **19a built** (`research/runs.py`, `research/tearsheet_html.py`, CLI `runs-list`, `runs-show`,
-> `runs-compare`; `backtest` writes a bundle). **19b built** (`ops/jobs.py`, `ops/housekeeping.py`,
-> `core/notify.py`, `configs/jobs.yaml`; CLI `job-run`, `job-tick`, `job-status`, `job-install`, `notify-test`,
-> `ops-backup`, `ops-prune`, `ops-dedupe-raw`). **19c built** (`live/production.py`, `production_version`
-> preflight check; CLI `production-promote`, `production-rollback`, `production-show`). **19d** dashboard views
-> are specified, not built.
+> **Status:** implemented. **19a** run bundles and HTML tear sheets (`research/runs.py`,
+> `research/tearsheet_html.py`; CLI `runs-list`, `runs-show`, `runs-compare`). **19b** scheduled jobs,
+> notifications and housekeeping (`ops/jobs.py`, `ops/housekeeping.py`, `core/notify.py`, `configs/jobs.yaml`;
+> CLI `job-run`, `job-tick`, `job-status`, `job-install`, `notify-test`, `ops-backup`, `ops-prune`,
+> `ops-dedupe-raw`). **19c** production pointer (`live/production.py`, `production_version` preflight check; CLI
+> `production-promote`, `production-rollback`, `production-show`). **19d** dashboard views (run snapshot, Runs,
+> Jobs and Production tabs). Not built: the optional MLflow mirror.
 
 **Motivation:** every step of the fund exists as a CLI command, but four gaps remain:
 - **Nothing runs on its own.** Data refresh, backtest, validation and the daily run all need someone at a terminal.
@@ -200,15 +201,23 @@ records `skipped` with the reason, and a notification is sent.
   when `QF_MLFLOW_URI` is set, and MLflow would never be read back.
 
 ## 19.6 Dashboard views (`dashboard/`) — phase 19d
-- **Run snapshot** (top of the overview), from the production version's latest bundle or, with none, the latest
-  bundle:
-  - total return, benchmark return, CAGR, max drawdown and Sharpe, each with its benchmark figure;
-  - a line "latest nightly run: production v<n> (run <id>)".
-- **Jobs:** last run of each job with per-step status, duration and a link to logs; stale jobs in red.
-- **Runs:** list from `runs/index.jsonl`, the tear sheets embedded from the bundle, and a two-run compare.
-- **Monthly heatmap** on the strategy page.
+- **Run snapshot** (top of Strategies → Overview), from the production version's bundle or, with none, the
+  strategy's latest bundle:
+  - total return, benchmark return, CAGR, max drawdown and Sharpe, each with its difference to the benchmark;
+  - the source line ("production v<n> · run <id>"), evidence kind, window, saved time, trial, who promoted it and
+    whether the config file matches. These are the bundle's recorded numbers, not a recomputation.
+- **Strategies → Runs:** the strategy's bundles (production version marked), each bundle's three tear sheets
+  embedded on request (plotly.js inlined for Streamlit's iframe), and a two-run compare (metrics, identity and
+  config differences).
+- **Operations → Jobs:** each job's schedule, last run and status; stale jobs in red; the last run's steps and each
+  step's (already redacted) log.
+- **Operations → Production:** every version, the current one, and whether the config file matches. Promotion and
+  rollback stay CLI-only.
+- **Sidebar:** a `production v<n>` chip, green when the config matches, red when it does not.
+- The monthly heatmap already exists (Strategies → Calendar and the bundle's returns tear sheet).
 
-Every view reads files only (SPEC-16 principle 2).
+Every view reads files only (SPEC-16 principle 2): `dashboard.data.run_snapshot`, `runs_frame`,
+`production_state`, `jobs_status` and `job_log` create nothing, take no lock and run nothing.
 
 ## Schema
 New entries in `data/schema.py`: `runs/index.jsonl`, run `manifest.json` / `metrics.json` / `returns.parquet` /

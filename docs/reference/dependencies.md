@@ -59,7 +59,7 @@ flowchart TB
     operator -->|1| features
     operator -->|11| live
     operator -->|4| options
-    operator -->|9| research
+    operator -->|11| research
     operator -->|5| risk
     operator -->|3| tooling
     portfolio -->|1| core

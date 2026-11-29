@@ -23,6 +23,7 @@ from quantfund.dashboard import data as D
 ROOT = Path(os.environ.get("QF_DASHBOARD_ROOT", "."))
 CONFIGS_DIR = ROOT / "configs"
 DASH_DIR = ROOT / "state" / "dashboard"
+RUNS_DIR = ROOT / "runs"
 ACCENT, BENCH_C, UP, DOWN, WARN = "#7c3aed", "#94a3b8", "#16a34a", "#dc2626", "#d97706"
 SEV_COLOR = {"ACT": DOWN, "WATCH": WARN, "INFO": "#0284c7", "OK": UP}
 
@@ -138,6 +139,10 @@ def sidebar() -> None:
             chips += chip("HALT", "red")
         appr = a["approval"]
         chips += chip(f"approval: {appr['stage']}" if appr else "no approval", "" if appr else "amber")
+        prod = D.production_state(cfg.state_dir)["current"]
+        if prod:
+            chips += chip(f"production v{prod['version']}",
+                          "green" if prod["config_hash"] == cfg.config_hash() else "red")
         st.markdown(chips, unsafe_allow_html=True)
         st.caption(f"{cfg.strategy} {cfg.version} · config {cfg.config_hash()} · state `{cfg.state_dir}`")
         st.divider()
@@ -156,8 +161,9 @@ def page_strategies() -> None:
     header(f"{cfg.name}", f"Backtest · {cfg.strategy} · {v.returns.index[0].date()} → {v.returns.index[-1].date()}"
            + (f" · development window ends {v.dev_end.date()}, holdout after" if v.dev_end is not None else
               " · no dev/holdout split configured (full-sample, exploratory)"))
-    t1, t2, t3, t4 = st.tabs(["Overview", "Calendar", "Holdings & signals", "Tear sheet"])
+    t1, t2, t3, t4, t5 = st.tabs(["Overview", "Calendar", "Holdings & signals", "Tear sheet", "Runs"])
     with t1:
+        run_snapshot(cfg)
         overview(v)
     with t2:
         calendar_tab(v)
@@ -165,6 +171,8 @@ def page_strategies() -> None:
         holdings_tab(v)
     with t4:
         tearsheet_tab(v)
+    with t5:
+        runs_tab(cfg)
 
 
 def overview(v: D.StrategyView) -> None:
@@ -402,6 +410,149 @@ def tearsheet_tab(v: D.StrategyView) -> None:
             st.info(f"No tear sheet yet. Generate one with `quantfund backtest --config {v.path}`.")
 
 
+# ------------------------------------------------------------------ runs, jobs, production (SPEC-19 §19.6)
+def _delta(x, b, pct=True) -> str | None:
+    if x is None or b is None or not (np.isfinite(x) and np.isfinite(b)):
+        return None
+    return f"{(x - b) * 100:+.1f}pp" if pct else f"{x - b:+.2f}"  # vs the benchmark (shown in the help text)
+
+
+def run_snapshot(cfg) -> None:
+    snap = D.run_snapshot(RUNS_DIR, cfg.state_dir, cfg.strategy)
+    with st.container(border=True):
+        if snap is None:
+            st.markdown("**Run snapshot** · no saved runs yet")
+            st.caption(f"`quantfund backtest --config <config>` writes one under `{RUNS_DIR}/` (SPEC-19).")
+            return
+        st.markdown(f"**Run snapshot** · {snap['source']} · run `{snap['run_id']}` · deltas vs benchmark")
+        c = st.columns(5)
+        c[0].metric("Total return", fmt_pct(snap["total_return"]),
+                    _delta(snap["total_return"], snap["bench_total_return"]))
+        c[1].metric("Benchmark", fmt_pct(snap["bench_total_return"]), help="Benchmark total return")
+        c[2].metric("CAGR", fmt_pct(snap["cagr"]), _delta(snap["cagr"], snap["bench_cagr"]))
+        c[3].metric("Max drawdown", fmt_pct(snap["max_drawdown"]),
+                    _delta(snap["max_drawdown"], snap["bench_max_drawdown"]))
+        c[4].metric("Sharpe", fmt_num(snap["sharpe"]), _delta(snap["sharpe"], snap["bench_sharpe"], pct=False))
+        m = snap["manifest"]
+        bits = [f"evidence {m.get('evidence')}", "window " + " → ".join(m.get("eval_window") or []),
+                f"saved {m.get('created_at', '')[:16].replace('T', ' ')} UTC", f"trial {m.get('trial_id')}"]
+        if snap["production"]:
+            p = snap["production"]
+            match = "matches" if p["config_hash"] == cfg.config_hash() else "does NOT match"
+            bits.append(f"production v{p['version']} promoted by {p['by']} · config file {match}")
+        if snap["production_missing_bundle"]:
+            bits.append("production run's folder is missing; showing the latest run")
+        st.caption(" · ".join(bits) + " · recorded at backtest time, not recomputed")
+
+
+@st.cache_data(show_spinner="Loading the tear sheet…", max_entries=4)
+def _inlined_tearsheet(path: str, _mtime: int) -> str:
+    """The bundle's HTML with plotly.js inlined (Streamlit's iframe cannot load the bundle's relative script)."""
+    p = Path(path)
+    js = (p.parent / "plotly.min.js").read_text()
+    return p.read_text().replace('<script src="plotly.min.js"></script>', f"<script>{js}</script>")
+
+
+def runs_tab(cfg) -> None:
+    from quantfund.research.runs import compare, resolve
+
+    rf = D.runs_frame(RUNS_DIR, cfg.strategy)
+    if rf.empty:
+        st.info(f"No run bundles for {cfg.strategy} in `{RUNS_DIR}`. `quantfund backtest` writes one per run.")
+        return
+    prod = D.production_state(cfg.state_dir)["current"]
+    rf = rf.assign(production=rf["run_id"].map(lambda r: f"v{prod['version']}" if prod and r == prod["run_id"] else ""))
+    cols = ["run_id", "production", "family", "evidence", "created_at", "cagr", "sharpe", "sortino", "max_drawdown",
+            "calmar", "annual_turnover"]
+    st.dataframe(rf[[c for c in cols if c in rf]].style.format(
+        {"cagr": "{:+.2%}", "max_drawdown": "{:.2%}", "sharpe": "{:.2f}", "sortino": "{:.2f}", "calmar": "{:.2f}",
+         "annual_turnover": "{:.1f}×"}, na_rep="—"), width="stretch", hide_index=True,
+        height=min(400, 38 + 35 * len(rf)))
+    st.caption(f"{len(rf)} bundles in `{RUNS_DIR}` · immutable · newest first")
+
+    ids = list(rf["run_id"])
+    with st.container(border=True):
+        a, b = st.columns([2, 1])
+        rid = a.selectbox("Run", ids, key="run_pick")
+        page = b.segmented_control("Tear sheet", ["returns", "factor", "transactions"], default="returns",
+                                   key="run_page") or "returns"
+        html_path = resolve(RUNS_DIR, rid) / f"{page}_tear_sheet.html"
+        if st.toggle("Show tear sheet", key="run_show", help="Loads the bundle's HTML report (about 5 MB)"):
+            import streamlit.components.v1 as components
+
+            components.html(_inlined_tearsheet(str(html_path), html_path.stat().st_mtime_ns), height=1500,
+                            scrolling=True)
+        st.caption(f"File: `{html_path}` (opens offline in any browser)")
+
+    if len(ids) >= 2:
+        with st.container(border=True):
+            st.subheader("Compare two runs")
+            x, y = st.columns(2)
+            ra = x.selectbox("A", ids, index=1, key="cmp_a")
+            rb = y.selectbox("B", ids, index=0, key="cmp_b")
+            d = compare(resolve(RUNS_DIR, ra), resolve(RUNS_DIR, rb))
+            met = pd.DataFrame(d["metrics"], index=["A", "B"]).T
+            met["B − A"] = met["B"] - met["A"]
+            st.dataframe(met.style.format("{:+.3f}", na_rep="—"), width="stretch")
+            diffs = [{"what": k, "A": str(v[0]), "B": str(v[1])} for k, v in {**d["identity"], **d["config"]}.items()]
+            if diffs:
+                st.dataframe(pd.DataFrame(diffs), width="stretch", hide_index=True)
+            else:
+                st.caption("Same config, data and code.")
+
+
+def jobs_tab() -> None:
+    js = D.jobs_status(ROOT)
+    if js["error"]:
+        st.warning(js["error"])
+        return
+    rows = pd.DataFrame([{k: v for k, v in r.items() if k not in ("steps", "run_id", "reason")} for r in js["jobs"]])
+    if rows.empty:
+        st.caption("No jobs defined in configs/jobs.yaml.")
+        return
+    stale = [r["job"] for r in js["jobs"] if r["stale"]]
+    if stale:
+        st.error("Stale (no success by the expected time): " + ", ".join(stale))
+    tone = {"success": UP, "partial": WARN, "failed": DOWN, "skipped": BENCH_C}
+    st.dataframe(rows.style.map(lambda v: f"color: {tone.get(v, '')}", subset=["status"]), width="stretch",
+                 hide_index=True)
+    st.caption("Jobs run from launchd via `quantfund job-tick`; enable them in `configs/jobs.yaml`. "
+               "This view only reads the run records.")
+    ran = [r for r in js["jobs"] if r["run_id"]]
+    if ran:
+        with st.container(border=True):
+            pick = st.selectbox("Last run of", [r["job"] for r in ran], key="job_pick")
+            r = next(x for x in ran if x["job"] == pick)
+            st.markdown(f"**{pick}** · {r['status']} · run `{r['run_id']}`" + (f" · {r['reason']}" if r["reason"] else ""))
+            if r["steps"]:
+                st.dataframe(pd.DataFrame([{"step": k, **v} for k, v in r["steps"].items()]), width="stretch",
+                             hide_index=True)
+                step = st.selectbox("Log", list(r["steps"]), key="job_log")
+                st.code(D.job_log(ROOT, r["run_id"], step)[-6000:] or "(empty)", language=None)
+
+
+def production_tab(cfg) -> None:
+    ps = D.production_state(cfg.state_dir)
+    if ps["error"]:
+        st.error(ps["error"])
+    if not ps["versions"]:
+        st.info("Nothing promoted for this state folder. Live trading needs a production version; paper and shadow "
+                "follow the approval rules until the first promotion.")
+    else:
+        cur = ps["current"]
+        ok = cur["config_hash"] == cfg.config_hash()
+        st.markdown(chip(f"current: v{cur['version']}", "green" if ok else "red")
+                    + chip("config file matches" if ok else "config file does NOT match: run-daily will halt",
+                           "green" if ok else "red"), unsafe_allow_html=True)
+        st.dataframe(pd.DataFrame([{"version": v["version"], "kind": v["kind"], "run_id": v["run_id"],
+                                    "config_hash": v["config_hash"], "trial": v.get("trial_id"),
+                                    "stage": (v.get("approval") or {}).get("stage"), "by": v["by"],
+                                    "at": v["at"][:19], "reason": v["reason"]} for v in ps["versions"][::-1]]),
+                     width="stretch", hide_index=True)
+    st.caption("Promotion and rollback are CLI-only (SPEC-16 loosen/CLI-only classes): "
+               "`quantfund production-promote`, `quantfund production-rollback`, `quantfund production-show`.")
+
+
 # ------------------------------------------------------------------ accounts
 def page_accounts() -> None:
     header("Accounts", "Account evidence from each state directory's journal · read-only")
@@ -561,7 +712,8 @@ def _brief(path: str, with_data: bool, _key):
 def page_operations() -> None:
     name, path, cfg = current_cfg()
     header("Operations", f"{cfg.strategy} {cfg.version} · state `{cfg.state_dir}`")
-    t1, t2, t3, t4 = st.tabs(["Attention center", "Control panel", "Audit trail", "Brief preferences"])
+    t1, t2, t3, t4, t5, t6 = st.tabs(["Attention center", "Control panel", "Audit trail", "Brief preferences",
+                                      "Jobs", "Production"])
     with t1:
         attention(path, cfg)
     with t2:
@@ -577,6 +729,10 @@ def page_operations() -> None:
             st.caption(f"`{cfg.state_dir}/control_audit.jsonl` · hash-chained, validated on every read")
     with t4:
         preferences_tab()
+    with t5:
+        jobs_tab()
+    with t6:
+        production_tab(cfg)
 
 
 def attention(path: Path, cfg) -> None:

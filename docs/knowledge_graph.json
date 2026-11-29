@@ -3048,12 +3048,22 @@
   {
    "rel": "imports",
    "source": "module:quantfund.dashboard.app",
+   "target": "module:quantfund.research.runs"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.dashboard.app",
    "target": "module:quantfund.risk.killswitch"
   },
   {
    "rel": "implements",
    "source": "module:quantfund.dashboard.app",
    "target": "spec:SPEC-16"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.dashboard.app",
+   "target": "spec:SPEC-19"
   },
   {
    "rel": "persists",
@@ -3168,7 +3178,17 @@
   {
    "rel": "imports",
    "source": "module:quantfund.dashboard.data",
+   "target": "module:quantfund.ops.jobs"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.dashboard.data",
    "target": "module:quantfund.pipeline"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.dashboard.data",
+   "target": "module:quantfund.research.runs"
   },
   {
    "rel": "imports",
@@ -3179,6 +3199,11 @@
    "rel": "implements",
    "source": "module:quantfund.dashboard.data",
    "target": "spec:SPEC-16"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.dashboard.data",
+   "target": "spec:SPEC-19"
   },
   {
    "rel": "persists",
@@ -3214,6 +3239,21 @@
    "rel": "persists",
    "source": "module:quantfund.dashboard.data",
    "target": "store:lifecycle.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.dashboard.data",
+   "target": "store:manifest.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.dashboard.data",
+   "target": "store:metrics.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.dashboard.data",
+   "target": "store:production.jsonl"
   },
   {
    "rel": "in_layer",
@@ -8492,6 +8532,61 @@
   },
   {
    "rel": "verifies",
+   "source": "test:test_spec19_dashboard",
+   "target": "ac:AC-19.6.1"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_dashboard",
+   "target": "module:quantfund.core.config"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_dashboard",
+   "target": "module:quantfund.dashboard"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_dashboard",
+   "target": "module:quantfund.dashboard.app"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_dashboard",
+   "target": "module:quantfund.dashboard.data"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_dashboard",
+   "target": "module:quantfund.live.production"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_dashboard",
+   "target": "module:quantfund.ops.jobs"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_dashboard",
+   "target": "module:quantfund.pipeline"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_dashboard",
+   "target": "module:quantfund.research"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_dashboard",
+   "target": "module:quantfund.research.ledger"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_dashboard",
+   "target": "module:quantfund.research.runs"
+  },
+  {
+   "rel": "verifies",
    "source": "test:test_spec19_jobs",
    "target": "ac:AC-19.3.1"
   },
@@ -11138,6 +11233,10 @@
     "def calendar_tab",
     "def holdings_tab",
     "def tearsheet_tab",
+    "def run_snapshot",
+    "def runs_tab",
+    "def jobs_tab",
+    "def production_tab",
     "def page_accounts",
     "def page_research",
     "def page_operations",
@@ -11152,7 +11251,7 @@
    "kind": "module",
    "label": "quantfund.dashboard.app",
    "layer": "operator",
-   "loc": 811,
+   "loc": 967,
    "path": "quantfund/dashboard/app.py"
   },
   {
@@ -11205,14 +11304,19 @@
     "def family_summary",
     "def parameter_response",
     "def account_summary",
-    "def unique_accounts"
+    "def unique_accounts",
+    "def production_state",
+    "def runs_frame",
+    "def run_snapshot",
+    "def jobs_status",
+    "def job_log"
    ],
    "doc": "Read-only data layer for the dashboard (SPEC-16 \u00a716.1). No Streamlit import: every view is a plain function.",
    "id": "module:quantfund.dashboard.data",
    "kind": "module",
    "label": "quantfund.dashboard.data",
    "layer": "operator",
-   "loc": 423,
+   "loc": 508,
    "path": "quantfund/dashboard/data.py"
   },
   {
@@ -13171,7 +13275,7 @@
    "kind": "spec",
    "label": "SPEC-19 Run bundles, scheduled jobs and the production pointer",
    "path": "docs/specs/SPEC-19-runs-jobs-production.md",
-   "status": "**19a built** (`research/runs.py`, `research/tearsheet_html.py`, CLI `runs-list`, `runs-show`,"
+   "status": "implemented. **19a** run bundles and HTML tear sheets (`research/runs.py`,"
   },
   {
    "doc": "Out-of-band stop sentinel: while the file exists no run starts. Its text says who and why.",
@@ -13636,6 +13740,13 @@
    "label": "test_spec18_providers",
    "n_tests": 17,
    "path": "tests/test_spec18_providers.py"
+  },
+  {
+   "id": "test:test_spec19_dashboard",
+   "kind": "test",
+   "label": "test_spec19_dashboard",
+   "n_tests": 4,
+   "path": "tests/test_spec19_dashboard.py"
   },
   {
    "id": "test:test_spec19_jobs",

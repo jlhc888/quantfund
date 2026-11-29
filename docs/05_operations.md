@@ -34,6 +34,8 @@ write `HALT`, revoke an approval: name + reason) and **loosens deliberately** (r
 also type the strategy name). Granting approvals and real runs stay CLI-only. Every attempt, including refused ones,
 is appended to `<state_dir>/control_audit.jsonl`. Brief preferences can hide INFO/OK topics but never ACT or WATCH.
 
+- SPEC-19 views: run snapshot on Strategies → Overview, Strategies → Runs (tear sheets, compare), Operations → Jobs and Operations → Production. All read-only.
+
 ## Run bundles and tear sheets (SPEC-19 §19.1–19.2)
 - Every `quantfund backtest` writes `runs/<run_id>/`, an immutable folder: manifest (config, data hash, code
   revision, trial id), metrics, daily returns, weights, rankings, trades, factor diagnostics, and three HTML tear

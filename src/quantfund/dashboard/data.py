@@ -421,3 +421,88 @@ def unique_accounts(configs: dict[str, Path]) -> dict[str, tuple[str, FundConfig
         cfg = FundConfig.load(p)
         out.setdefault(cfg.state_dir, (name, cfg))
     return out
+
+
+# ------------------------------------------------------------------ runs, production, jobs (SPEC-19 §19.6)
+def production_state(state_dir: str | Path) -> dict:
+    """The production pointer of one state folder: every version and the current one (read-only)."""
+    out = {"versions": [], "current": None, "error": None}
+    try:
+        out["versions"] = [e["payload"] for e in read_journal(Path(state_dir) / "production.jsonl")
+                           if e["event"] == "version"]
+    except CorruptStateError as e:
+        out["error"] = f"production journal: {e}"
+    out["current"] = out["versions"][-1] if out["versions"] else None
+    return out
+
+
+def runs_frame(runs_dir: str | Path, strategy: str | None = None) -> pd.DataFrame:
+    """Run bundles from ``runs/index.jsonl``, newest first (only bundles whose folder still exists)."""
+    from quantfund.research.runs import index
+
+    root = Path(runs_dir)
+    rows = [r for r in index(root) if (root / r["run_id"]).is_dir() and (strategy is None or r["strategy"] == strategy)]
+    return pd.DataFrame(rows[::-1])
+
+
+def run_snapshot(runs_dir: str | Path, state_dir: str | Path, strategy: str) -> dict | None:
+    """The headline numbers of the production version's bundle or, with none, the strategy's latest bundle. Every
+    number comes from the bundle's own metrics.json and returns.parquet (recorded evidence, not a recomputation)."""
+    from quantfund.research.runs import resolve
+
+    prod = production_state(state_dir)["current"]
+    root = Path(runs_dir)
+    run_id, source = None, "latest run"
+    if prod is not None and (root / prod["run_id"]).is_dir():
+        run_id, source = prod["run_id"], f"production v{prod['version']}"
+    else:
+        rf = runs_frame(root, strategy)
+        if rf.empty:
+            return None
+        run_id = rf.iloc[0]["run_id"]
+    p = resolve(root, run_id)
+    man = json.loads((p / "manifest.json").read_text())
+    mx = json.loads((p / "metrics.json").read_text())
+    ret = pd.read_parquet(p / "returns.parquet")
+    has_b = ret["benchmark"].notna().any()
+    bench = mx.get("benchmark") or {}
+    return {
+        "source": source, "run_id": run_id, "path": p, "manifest": man, "metrics": mx, "production": prod,
+        "production_missing_bundle": prod is not None and source == "latest run",
+        "total_return": float((1 + ret["portfolio"]).prod() - 1),
+        "bench_total_return": float((1 + ret["benchmark"].fillna(0)).prod() - 1) if has_b else None,
+        "cagr": mx["net"].get("cagr"), "bench_cagr": bench.get("cagr"),
+        "max_drawdown": mx["net"].get("max_drawdown"), "bench_max_drawdown": bench.get("max_drawdown"),
+        "sharpe": mx["net"].get("sharpe"), "bench_sharpe": bench.get("sharpe"),
+        "returns": ret,
+    }
+
+
+def jobs_status(root: str | Path, jobs_file: str = "configs/jobs.yaml") -> dict:
+    """Each job's last run, per-step results and whether it is stale (read-only: nothing is run or locked)."""
+    from quantfund.ops.jobs import JobRunner, load_jobs
+
+    root = Path(root)
+    if not (root / jobs_file).exists():
+        return {"jobs": [], "error": f"no job file at {jobs_file}"}
+    try:
+        jr = JobRunner(root, load_jobs(root / jobs_file), executor=lambda *a: (1, "read-only"))
+        recs, stale = jr.records(), set(jr.stale())
+    except Exception as e:  # noqa: BLE001 — a broken job file or journal is shown, not raised
+        return {"jobs": [], "error": str(e)}
+    last: dict[str, dict] = {}
+    for r in recs:
+        last[r["job"]] = r
+    rows = []
+    for name, j in jr.jobs.items():
+        r = last.get(name, {})
+        rows.append({"job": name, "enabled": j.enabled, "schedule": f"{j.days} {j.time} {j.tz}",
+                     "expect_by": j.expect_by or "", "last_run": r.get("started_at", "")[:19],
+                     "status": r.get("status", "never run"), "stale": name in stale, "run_id": r.get("run_id"),
+                     "reason": r.get("reason", ""), "steps": r.get("steps") or {}})
+    return {"jobs": rows, "error": None, "history": recs[::-1][:50]}
+
+
+def job_log(root: str | Path, run_id: str, step: str) -> str:
+    p = Path(root) / "state" / "jobs" / run_id / f"{step}.log"
+    return p.read_text() if p.exists() else ""
