@@ -175,7 +175,8 @@ def reconcile_state(state: StateStore, broker: Broker, ca_symbols: set[str] = fr
 
 
 def preflight(panel: Panel, as_of: pd.Timestamp, broker: Broker, state: StateStore, cfg: FundConfig,
-              recon: ReconReport | None = None, approval: tuple[bool, str] | None = None) -> PreflightReport:
+              recon: ReconReport | None = None, approval: tuple[bool, str] | None = None,
+              production: tuple[bool, str] | None = None) -> PreflightReport:
     rep = PreflightReport()
     last = panel.dates[-1] if len(panel) else None
     rep.add("data_fresh", last is not None and last == as_of.normalize(), f"latest bar {last} vs as_of {as_of.date()}")
@@ -195,6 +196,8 @@ def preflight(panel: Panel, as_of: pd.Timestamp, broker: Broker, state: StateSto
     rep.add("kill_switch", lvl in (KillLevel.CLEAR, KillLevel.FLATTEN), f"level={lvl.name}")
     if approval is not None:
         rep.add("approval_valid", approval[0], approval[1])
+    if production is not None:  # SPEC-19 §19.5: trade only the config the production pointer names
+        rep.add("production_version", production[0], production[1])
     rep.add("config_hash", True, cfg.config_hash())
     return rep
 
@@ -249,7 +252,9 @@ def _run_locked(cfg, panel, broker, as_of, d, state: StateStore, dry_run, force,
     if approval_required(cfg, broker):
         ok_a, detail_a, approved = check_approval(state.approvals, cfg, broker)
         approval = (ok_a, detail_a)
-    report = preflight(view, as_of, broker, state, cfg, recon, approval)
+    from quantfund.live.production import production_check
+
+    report = preflight(view, as_of, broker, state, cfg, recon, approval, production_check(cfg, broker, state.root))
     base = {"as_of": d, "config_hash": cfg.config_hash(), "strategy": cfg.strategy, "version": cfg.version,
             "forced": force, "run_at": datetime.now(UTC).isoformat(), "preflight": [list(c) for c in report.checks]}
 

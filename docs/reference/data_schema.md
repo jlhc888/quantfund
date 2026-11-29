@@ -137,6 +137,7 @@ erDiagram
 | [`HALT`](#halt) | state | Out-of-band stop sentinel: while the file exists no run starts | — | — | — | SPEC-08 |
 | [`notes.jsonl`](#notesjsonl) | state | Notes library: note_created / note_updated / note_closed / note_reopened | `seq` | — | — | SPEC-16 |
 | [`preferences.json`](#preferencesjson) | state | Brief-topic cadences (daily / weekly / off per area) | — | — | — | SPEC-16 |
+| [`production.jsonl`](#productionjsonl) | state | The production pointer: one `version` event per promote or rollback, naming the run bundle and config hash the daily run may trade | `seq` | — | — | SPEC-19 §19.5 |
 | [`runs.jsonl`](#runsjsonl) | state | One job_run event per scheduled-job run: status, reason, and per step its status, attempts, exit code and duration | `seq` | — | — | SPEC-19 §19.3 |
 | [`notifications.jsonl`](#notificationsjsonl) | state | Every alert sent by the shared notifier (job runs, daily runs), after redaction | — | — | — | SPEC-19 §19.4 |
 | [`ledger.jsonl`](#ledgerjsonl) | research | Every backtest is a trial: family, hypothesis, config + hash, metrics, evidence kind, eval window, prereg hash, exploratory and survivorship stamps | `seq` | — | — | SPEC-03 §03.4, SPEC-11 |
@@ -645,6 +646,25 @@ Brief-topic cadences (daily / weekly / off per area). Never hides ACT or WATCH.
 | `topics` | json | yes | area → cadence |
 | `updated_by` | string | yes | operator |
 | `updated_at` | string | yes | when |
+
+### production.jsonl
+
+The production pointer: one `version` event per promote or rollback, naming the run bundle and config hash the daily run may trade. Append-only; `previous` makes rollback an undo stack.
+
+- **Location:** `state/<strategy>/production.jsonl`
+- **Key:** `seq`
+- **Written by:** live.production, cli production-promote, cli production-rollback
+- **Read by:** live.runner preflight, cli production-show, ops.housekeeping
+- **Spec:** SPEC-19 §19.5
+
+| column | type | required | description |
+|---|---|---|---|
+| `seq` | int | yes | 1, 2, 3 … with no gaps |
+| `ts` | string | yes | ISO time the event was appended (UTC) |
+| `event` | string | yes | event name |
+| `payload` | json | yes | event body |
+| `prev_hash` | string | yes | hash of the previous event (genesis: 64 zeros) |
+| `hash` | string | yes | sha256(prev_hash + canonical [seq, ts, event, payload]) |
 
 ### runs.jsonl
 

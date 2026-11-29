@@ -42,6 +42,15 @@ is appended to `<state_dir>/control_audit.jsonl`. Brief preferences can hide INF
 - To browse in the app's preview pane: the `runs` entry in `.claude/launch.json` serves `runs/` on 127.0.0.1:8765.
 - `runs/` is gitignored. Bundles are evidence: do not edit them; a re-run makes a new bundle.
 
+## Production version (SPEC-19 §19.5)
+- Promote a run once its family's lock has passed the holdout and a current approval covers the config:
+  `quantfund production-promote --config <cfg> --run <run_id> --by <you> --reason "<why>"`. It lists every reason
+  it refuses.
+- `quantfund production-show --config <cfg>`: every version, and whether the config file matches the current one.
+- Undo: `quantfund production-rollback --config <cfg> --by <you> --reason "<why>" --config-out <cfg>` re-points to
+  the previous version and writes its config back. Grant an approval for that config before the next run.
+- Once a strategy has a production version, `run-daily` in paper or live refuses any other config (shadow logs it).
+
 ## Scheduled jobs, alerts and housekeeping (SPEC-19 §19.3–19.4)
 - Jobs are in `configs/jobs.yaml`, all disabled until you set `enabled: true`. Each step is a quantfund command.
 - Try one: `quantfund job-run nightly-backtest --dry-run`, then without `--dry-run`. Status: `quantfund job-status`.
@@ -123,6 +132,7 @@ A LIVE approval requires `--report-sha256` from a passed qualification report. T
 - the config hash has changed since the approval;
 - the venue's mode differs from the approved stage;
 - (with `governance.require_research_lock`) the research lock is not `HOLDOUT_PASSED`.
+- (LIVE always; any mode once a production version exists) the config is not the current production version (SPEC-19 §19.5).
 
 ## Data operations (SPEC-09)
 ```bash

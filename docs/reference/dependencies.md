@@ -44,9 +44,9 @@ flowchart TB
     features -->|4| data
     live -->|1| backtest
     live -->|3| composition
-    live -->|10| core
+    live -->|11| core
     live -->|5| data
-    live -->|10| execution
+    live -->|11| execution
     live -->|1| research
     live -->|5| risk
     ml -->|1| research
@@ -57,7 +57,7 @@ flowchart TB
     operator -->|15| data
     operator -->|3| execution
     operator -->|1| features
-    operator -->|10| live
+    operator -->|11| live
     operator -->|4| options
     operator -->|9| research
     operator -->|5| risk

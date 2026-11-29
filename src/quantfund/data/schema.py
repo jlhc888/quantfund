@@ -263,6 +263,12 @@ SCHEMAS: list[DatasetSchema] = [
                   "Brief-topic cadences (daily / weekly / off per area). Never hides ACT or WATCH.",
                   _c(topics=("json", "area → cadence"), updated_by=("string", "operator"), updated_at=("string", "when")),
                   producers=("dashboard.controls.Preferences",), spec="SPEC-16"),
+    DatasetSchema("production.jsonl", "state", "state/<strategy>/production.jsonl",
+                  "The production pointer: one `version` event per promote or rollback, naming the run bundle and "
+                  "config hash the daily run may trade. Append-only; `previous` makes rollback an undo stack.",
+                  JOURNAL_COLS, key=("seq",), producers=("live.production", "cli production-promote",
+                                                         "cli production-rollback"),
+                  consumers=("live.runner preflight", "cli production-show", "ops.housekeeping"), spec="SPEC-19 §19.5"),
     DatasetSchema("runs.jsonl", "state", "state/jobs/runs.jsonl (+ state/jobs/<job_run_id>/<step>.log)",
                   "One job_run event per scheduled-job run: status, reason, and per step its status, attempts, exit "
                   "code and duration. Step logs are redacted of every credential in the environment.",

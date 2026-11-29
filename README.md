@@ -406,7 +406,7 @@ code never hard-codes one. Live use of the agent layer also needs the `anthropic
 | [docs/reference/dependencies.md](docs/reference/dependencies.md) | **Generated** layer import graph and every exception to the dependency rule |
 | [docs/reference/data_schema.md](docs/reference/data_schema.md) | **Generated** data schema: every dataset and state file we keep, with columns, keys, event and knowledge time, and how they join |
 | [docs/knowledge_graph.html](docs/knowledge_graph.html) | **Generated** interactive knowledge graph (layers, modules, specs, ACs, tests, CLI commands, stores, docs); data in [knowledge_graph.json](docs/knowledge_graph.json) |
-| [docs/specs/](docs/specs/) | SPEC-01…16 and SPEC-18 (built), SPEC-17 (17a and 17d built), SPEC-19 (19a and 19b built), each with acceptance criteria mapped to tests |
+| [docs/specs/](docs/specs/) | SPEC-01…16 and SPEC-18 (built), SPEC-17 (17a and 17d built), SPEC-19 (19a–19c built), each with acceptance criteria mapped to tests |
 | [docs/research/](docs/research/) | Per-book digests (~50k words) and full repo-group reviews (~48k words) |
 
 ## Package map

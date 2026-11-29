@@ -787,6 +787,74 @@ def docs(check: bool = typer.Option(False, help="exit 1 if any generated doc is 
     con.print({"written": changed} if changed else "generated docs already up to date")
 
 
+@app.command("production-promote")
+def production_promote(run: str = typer.Option(..., help="run bundle id or unique prefix"),
+                       by: str = typer.Option(...), reason: str = typer.Option(...),
+                       config: str = typer.Option(None), runs: str = "runs"):
+    """Make a run bundle the next production version. Refused unless its trial is the locked selection of a family
+    that passed its holdout, the data includes dead companies, the code is clean and a current approval covers this
+    exact config (SPEC-19 §19.5)."""
+    from quantfund.live.governance import ApprovalStore
+    from quantfund.live.production import Production, ProductionError
+    from quantfund.research.ledger import Ledger
+    from quantfund.research.lifecycle import Lifecycle, git_dirty
+    from quantfund.research.runs import resolve
+
+    cfg = _cfg(config)
+    ledger = Ledger(cfg.ledger_path)
+    try:
+        bundle = resolve(runs, run)
+        v = Production(cfg.state_dir).promote(cfg, bundle, ledger, Lifecycle(cfg.research.lifecycle_dir, ledger),
+                                              ApprovalStore(cfg.state_dir), by, reason, git_dirty())
+    except (ProductionError, FileNotFoundError) as e:
+        con.print(f"[red]{e}[/red]")
+        raise typer.Exit(1) from None
+    con.print(f"[bold]production v{v['version']}[/bold]: run {v['run_id']} · trial {v['trial_id']} · "
+              f"{v['approval']['stage']} approval by {v['approval']['approved_by']}")
+
+
+@app.command("production-rollback")
+def production_rollback(by: str = typer.Option(...), reason: str = typer.Option(...), config: str = typer.Option(None),
+                        runs: str = "runs", config_out: str = typer.Option(None, help="also write the restored "
+                                                                                       "version's config here")):
+    """Re-point production to the version before the current one (appends a new version; nothing is rewritten)."""
+    from quantfund.live.production import Production, ProductionError, export_config
+    from quantfund.research.runs import resolve
+
+    cfg = _cfg(config)
+    try:
+        v = Production(cfg.state_dir).rollback(by, reason)
+    except ProductionError as e:
+        con.print(f"[red]{e}[/red]")
+        raise typer.Exit(1) from None
+    con.print(f"[bold]production v{v['version']}[/bold]: rolled back from v{v['rolled_back_from']} to the run of "
+              f"v{v['restores']} ({v['run_id']})")
+    if config_out:
+        con.print(f"config written to {export_config(resolve(runs, v['run_id']), config_out)}")
+    if v["config_hash"] != cfg.config_hash():
+        con.print("[yellow]run-daily stays halted until the config file and the approval match this version "
+                  f"(config hash {v['config_hash']}); use --config-out to restore its config[/yellow]")
+
+
+@app.command("production-show")
+def production_show(config: str = typer.Option(None)):
+    """The current production version and its full history."""
+    from quantfund.live.production import Production
+
+    cfg = _cfg(config)
+    vs = Production(cfg.state_dir).versions()
+    if not vs:
+        con.print(f"no production version in {cfg.state_dir}")
+        return
+    for v in vs:
+        extra = f" (restores v{v['restores']})" if v["kind"] == "rollback" else ""
+        con.print(f"v{v['version']} {v['kind']}{extra}: run {v['run_id']} · config {v['config_hash']} · "
+                  f"by {v['by']} at {v['at'][:19]} · {v['reason']}")
+    cur = vs[-1]
+    match = "matches" if cur["config_hash"] == cfg.config_hash() else "[red]does NOT match[/red]"
+    con.print(f"\n[bold]current: v{cur['version']}[/bold] · the config file {match} it")
+
+
 def _job_runner(root: str, jobs: str):
     import os
 

@@ -1602,6 +1602,46 @@
   },
   {
    "rel": "uses",
+   "source": "cli:production-promote",
+   "target": "module:quantfund.live.governance"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:production-promote",
+   "target": "module:quantfund.live.production"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:production-promote",
+   "target": "module:quantfund.research.ledger"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:production-promote",
+   "target": "module:quantfund.research.lifecycle"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:production-promote",
+   "target": "module:quantfund.research.runs"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:production-rollback",
+   "target": "module:quantfund.live.production"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:production-rollback",
+   "target": "module:quantfund.research.runs"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:production-show",
+   "target": "module:quantfund.live.production"
+  },
+  {
+   "rel": "uses",
    "source": "cli:promotion",
    "target": "module:quantfund.execution.broker"
   },
@@ -2629,6 +2669,11 @@
    "rel": "imports",
    "source": "module:quantfund.cli",
    "target": "module:quantfund.live.governance"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
+   "target": "module:quantfund.live.production"
   },
   {
    "rel": "imports",
@@ -3878,6 +3923,11 @@
   {
    "rel": "persists",
    "source": "module:quantfund.data.schema",
+   "target": "store:production.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
    "target": "store:qualification.json"
   },
   {
@@ -4552,6 +4602,41 @@
   },
   {
    "rel": "in_layer",
+   "source": "module:quantfund.live.production",
+   "target": "layer:live"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.live.production",
+   "target": "module:quantfund.core.persist"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.live.production",
+   "target": "module:quantfund.execution.broker"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.live.production",
+   "target": "spec:SPEC-08"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.live.production",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.live.production",
+   "target": "store:manifest.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.live.production",
+   "target": "store:production.jsonl"
+  },
+  {
+   "rel": "in_layer",
    "source": "module:quantfund.live.qualify",
    "target": "layer:live"
   },
@@ -4698,6 +4783,11 @@
   {
    "rel": "imports",
    "source": "module:quantfund.live.runner",
+   "target": "module:quantfund.live.production"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.live.runner",
    "target": "module:quantfund.pipeline"
   },
   {
@@ -4724,6 +4814,11 @@
    "rel": "implements",
    "source": "module:quantfund.live.runner",
    "target": "spec:SPEC-09"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.live.runner",
+   "target": "spec:SPEC-19"
   },
   {
    "rel": "persists",
@@ -8462,6 +8557,86 @@
   },
   {
    "rel": "verifies",
+   "source": "test:test_spec19_production",
+   "target": "ac:AC-19.5.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_production",
+   "target": "ac:AC-19.5.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_production",
+   "target": "ac:AC-19.5.3"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.cli"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.core.config"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.core.persist"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.execution.broker"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.live"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.live.governance"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.live.production"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.pipeline"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.research"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.research.ledger"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.research.lifecycle"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.research.runs"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_production",
+   "target": "module:quantfund.risk.limits"
+  },
+  {
+   "rel": "verifies",
    "source": "test:test_spec19_runs",
    "target": "ac:AC-19.1.1"
   },
@@ -10276,6 +10451,24 @@
    "label": "quantfund options"
   },
   {
+   "doc": "Make a run bundle the next production version",
+   "id": "cli:production-promote",
+   "kind": "cli",
+   "label": "quantfund production-promote"
+  },
+  {
+   "doc": "Re-point production to the version before the current one (appends a new version; nothing is rewritten)",
+   "id": "cli:production-rollback",
+   "kind": "cli",
+   "label": "quantfund production-rollback"
+  },
+  {
+   "doc": "The current production version and its full history",
+   "id": "cli:production-show",
+   "kind": "cli",
+   "label": "quantfund production-show"
+  },
+  {
    "doc": "Machine-checked promotion report from the journal (sessions, realization, incidents, recon breaks, costs)",
    "id": "cli:promotion",
    "kind": "cli",
@@ -10762,6 +10955,9 @@
     "def brief",
     "def dashboard",
     "def docs",
+    "def production_promote",
+    "def production_rollback",
+    "def production_show",
     "def job_run",
     "def job_tick",
     "def job_status",
@@ -10777,7 +10973,7 @@
    "kind": "module",
    "label": "quantfund.cli",
    "layer": "operator",
-   "loc": 940,
+   "loc": 1008,
    "path": "quantfund/cli.py"
   },
   {
@@ -11355,7 +11551,7 @@
    "kind": "module",
    "label": "quantfund.data.schema",
    "layer": "data",
-   "loc": 380,
+   "loc": 386,
    "path": "quantfund/data/schema.py"
   },
   {
@@ -11873,6 +12069,21 @@
   },
   {
    "api": [
+    "class ProductionError",
+    "class Production",
+    "def export_config",
+    "def production_check"
+   ],
+   "doc": "The production pointer (SPEC-19 \u00a719.5): which locked, approved run is live, as numbered versions.",
+   "id": "module:quantfund.live.production",
+   "kind": "module",
+   "label": "quantfund.live.production",
+   "layer": "live",
+   "loc": 177,
+   "path": "quantfund/live/production.py"
+  },
+  {
+   "api": [
     "def run_qualification"
    ],
    "doc": "Paper-qualification gate (SPEC-08 \u00a708.10): an executable checklist that must pass before a LIVE approval.",
@@ -11916,7 +12127,7 @@
    "kind": "module",
    "label": "quantfund.live.runner",
    "layer": "live",
-   "loc": 409,
+   "loc": 414,
    "path": "quantfund/live/runner.py"
   },
   {
@@ -13179,6 +13390,14 @@
    "path": "data_store/prices/v=<n>/data.parquet"
   },
   {
+   "doc": "The production pointer: one `version` event per promote or rollback, naming the run bundle and config hash the daily run may trade. Append-only; `previous` makes rollback an undo stack.",
+   "id": "store:production.jsonl",
+   "kind": "store",
+   "kind_detail": "state",
+   "label": "production.jsonl",
+   "path": "state/<strategy>/production.jsonl"
+  },
+  {
    "doc": "Company profiles as a provider shows them TODAY. Never history: usable only from fetched_at forward.",
    "id": "store:profiles",
    "kind": "store",
@@ -13424,6 +13643,13 @@
    "label": "test_spec19_jobs",
    "n_tests": 14,
    "path": "tests/test_spec19_jobs.py"
+  },
+  {
+   "id": "test:test_spec19_production",
+   "kind": "test",
+   "label": "test_spec19_production",
+   "n_tests": 6,
+   "path": "tests/test_spec19_production.py"
   },
   {
    "id": "test:test_spec19_runs",

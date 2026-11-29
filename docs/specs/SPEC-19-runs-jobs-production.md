@@ -3,8 +3,9 @@
 > **Status:** **19a built** (`research/runs.py`, `research/tearsheet_html.py`, CLI `runs-list`, `runs-show`,
 > `runs-compare`; `backtest` writes a bundle). **19b built** (`ops/jobs.py`, `ops/housekeeping.py`,
 > `core/notify.py`, `configs/jobs.yaml`; CLI `job-run`, `job-tick`, `job-status`, `job-install`, `notify-test`,
-> `ops-backup`, `ops-prune`, `ops-dedupe-raw`). **19c** production pointer and **19d** dashboard views are
-> specified, not built.
+> `ops-backup`, `ops-prune`, `ops-dedupe-raw`). **19c built** (`live/production.py`, `production_version`
+> preflight check; CLI `production-promote`, `production-rollback`, `production-show`). **19d** dashboard views
+> are specified, not built.
 
 **Motivation:** every step of the fund exists as a CLI command, but four gaps remain:
 - **Nothing runs on its own.** Data refresh, backtest, validation and the daily run all need someone at a terminal.
@@ -165,26 +166,38 @@ records `skipped` with the reason, and a notification is sent.
   folders) are hard-linked. Every path keeps the same bytes; nothing is deleted.
 
 ## 19.5 Production pointer (`live/production.py`) — phase 19c
-`state/<strategy>/production.jsonl` is hash-chained like the other journals. Each entry: `version` (v1, v2, …),
-`run_id`, `config_hash`, `lock_id`, `trial_id`, `approval` (stage, approved_by, expires_at), `promoted_by`,
-`promoted_at`, `reason`, `kind` (promote | rollback).
+`<state_dir>/production.jsonl` is hash-chained like the other journals. Each `version` event: `version` (1, 2, …),
+`kind` (promote | rollback), `previous` (the version that was current before it, for rollback), `strategy`,
+`run_id`, `config_hash`, `trial_id`, `family`, `lock_id`, `approval` (stage, approved_by, expires_at), `by`, `at`,
+`reason`; a rollback also records `rolled_back_from` and `restores`.
 
-- **`quantfund production promote --run <run_id> --by <name> --reason <text>`** is refused unless:
+- **`quantfund production-promote --run <run_id or prefix> --by <name> --reason <text>`** lists every failing
+  reason and appends nothing unless:
   - the bundle exists and its `config_hash` equals the config file's;
-  - the bundle's trial belongs to a research lock in stage `HOLDOUT_PASSED`;
-  - the trial is not `survivorship_unsafe`;
-  - the code revision is clean;
-  - a valid, unexpired approval exists for the configured stage (SPEC-08 §08.4).
-- **`quantfund production rollback --by --reason`** appends a new version that points at the previous version's
-  run. A rollback is itself a version, so the history reads straight through.
-- **`quantfund production show`** prints the current version and its history.
-- **`run-daily`** in PAPER or LIVE refuses to trade when no production version exists or the loaded config hash
-  differs from the current version's. It is a preflight check, with the reason in the halt message. SHADOW mode
-  logs the mismatch and continues.
+  - the bundle's trial is the **selected trial** of its family's research lock, and the family is
+    `HOLDOUT_PASSED`;
+  - neither the bundle nor the trial is `survivorship_unsafe`;
+  - the bundle was not produced from uncommitted code, and the working tree is clean now;
+  - a current, unexpired approval covers exactly this config hash (and, if the approval names a lock, it is this
+    family's lock);
+  - the run is not already the current version.
+- **`quantfund production-rollback --by --reason [--config-out <path>]`** appends a version that points at the run
+  of the version that was current before the current one (`previous`), so repeated rollbacks walk back through
+  history instead of flip-flopping. It needs no approval: it only re-points to something approved before. The daily
+  run still checks the config hash and the approval, so trading resumes only once the config file and an approval
+  match the restored version. `--config-out` writes that version's config (from its bundle) for the operator.
+- **`quantfund production-show`** prints every version and whether the config file matches the current one.
+- **`run-daily` preflight** gains `production_version`. It applies to LIVE always (real money trades only a
+  promoted, holdout-passed run), and to any mode once something has been promoted for that state folder. Paper
+  setups therefore keep SPEC-08's rules until their first promotion. No config flag was added, because a new config
+  field would change every config hash and invalidate existing locks and approvals. When it applies:
+  - PAPER and LIVE halt at preflight if there is no production version or the loaded config hash differs;
+  - SHADOW records the mismatch in the check's detail and continues.
+- `live` imports nothing from `research`: the lifecycle is passed in, so no new layer exception is needed.
 - **The dashboard** may show and explain the pointer but never move it. Promotion and rollback stay CLI-only,
   consistent with SPEC-16's loosen/CLI-only classes.
-- **Optional MLflow mirror:** when `QF_MLFLOW_URI` is set, each bundle's params, metrics and files are also logged
-  to MLflow (extra dependency group `mlflow`). Failure to log is a warning; MLflow is never read back.
+- **Optional MLflow mirror:** not built. When it is, bundles' params, metrics and files would be logged to MLflow
+  when `QF_MLFLOW_URI` is set, and MLflow would never be read back.
 
 ## 19.6 Dashboard views (`dashboard/`) — phase 19d
 - **Run snapshot** (top of the overview), from the production version's latest bundle or, with none, the latest
@@ -225,5 +238,5 @@ scheduling.
 | AC-19.4.2 | `ops-backup` verifies its checksums; `ops-prune` without `--apply` deletes nothing, and with `--apply` never deletes a version or bundle referenced by a trial, lock, approval or production version |
 | AC-19.5.1 | `production promote` is refused for: config-hash mismatch, a lock not `HOLDOUT_PASSED`, a survivorship-unsafe trial, no valid approval |
 | AC-19.5.2 | rollback appends a new version pointing at the previous run; the journal's hash chain verifies |
-| AC-19.5.3 | `run-daily` in PAPER halts at preflight when the config hash differs from production; SHADOW logs and continues |
+| AC-19.5.3 | once a version exists, `run-daily` in PAPER halts at preflight when the config hash differs from it; SHADOW logs and continues |
 | AC-19.6.1 | the run snapshot numbers equal `metrics.json` of the production bundle; building every new view writes nothing |
