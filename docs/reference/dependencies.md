@@ -53,7 +53,7 @@ flowchart TB
     operator -->|1| alpha
     operator -->|2| backtest
     operator -->|4| composition
-    operator -->|6| core
+    operator -->|10| core
     operator -->|15| data
     operator -->|3| execution
     operator -->|1| features

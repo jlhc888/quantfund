@@ -1532,6 +1532,11 @@
   },
   {
    "rel": "uses",
+   "source": "cli:job-install",
+   "target": "module:quantfund.ops.jobs"
+  },
+  {
+   "rel": "uses",
    "source": "cli:kill",
    "target": "module:quantfund.risk.killswitch"
   },
@@ -1554,6 +1559,26 @@
    "rel": "uses",
    "source": "cli:lock",
    "target": "module:quantfund.research.lifecycle"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:notify-test",
+   "target": "module:quantfund.core.notify"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:ops-backup",
+   "target": "module:quantfund.ops.housekeeping"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:ops-dedupe-raw",
+   "target": "module:quantfund.ops.housekeeping"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:ops-prune",
+   "target": "module:quantfund.ops.housekeeping"
   },
   {
    "rel": "uses",
@@ -1689,6 +1714,11 @@
    "rel": "uses",
    "source": "cli:risk",
    "target": "module:quantfund.risk.factor_model"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:run-daily",
+   "target": "module:quantfund.core.notify"
   },
   {
    "rel": "uses",
@@ -1844,6 +1874,11 @@
    "rel": "describes",
    "source": "doc:docs/02_architecture.md",
    "target": "spec:SPEC-18"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:docs/02_architecture.md",
+   "target": "spec:SPEC-19"
   },
   {
    "rel": "describes",
@@ -2473,6 +2508,11 @@
   {
    "rel": "imports",
    "source": "module:quantfund.cli",
+   "target": "module:quantfund.core.notify"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
    "target": "module:quantfund.data"
   },
   {
@@ -2604,6 +2644,16 @@
    "rel": "imports",
    "source": "module:quantfund.cli",
    "target": "module:quantfund.live.runner"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
+   "target": "module:quantfund.ops.housekeeping"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
+   "target": "module:quantfund.ops.jobs"
   },
   {
    "rel": "imports",
@@ -2864,6 +2914,21 @@
    "rel": "implements",
    "source": "module:quantfund.core.model_registry",
    "target": "spec:SPEC-13"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.core.notify",
+   "target": "layer:core"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.core.notify",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.core.notify",
+   "target": "store:notifications.jsonl"
   },
   {
    "rel": "in_layer",
@@ -3798,6 +3863,11 @@
   {
    "rel": "persists",
    "source": "module:quantfund.data.schema",
+   "target": "store:notifications.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
    "target": "store:paper_broker.json"
   },
   {
@@ -3809,6 +3879,11 @@
    "rel": "persists",
    "source": "module:quantfund.data.schema",
    "target": "store:qualification.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:runs.jsonl"
   },
   {
    "rel": "in_layer",
@@ -4764,6 +4839,66 @@
    "rel": "implements",
    "source": "module:quantfund.monitoring",
    "target": "spec:SPEC-06"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.ops",
+   "target": "layer:operator"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.ops",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.ops.housekeeping",
+   "target": "layer:operator"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.ops.housekeeping",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.ops.housekeeping",
+   "target": "store:index.jsonl"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.ops.housekeeping",
+   "target": "store:runs.jsonl"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.ops.jobs",
+   "target": "layer:operator"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.ops.jobs",
+   "target": "module:quantfund.core.calendar"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.ops.jobs",
+   "target": "module:quantfund.core.notify"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.ops.jobs",
+   "target": "module:quantfund.core.persist"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.ops.jobs",
+   "target": "spec:SPEC-19"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.ops.jobs",
+   "target": "store:runs.jsonl"
   },
   {
    "rel": "in_layer",
@@ -8262,6 +8397,71 @@
   },
   {
    "rel": "verifies",
+   "source": "test:test_spec19_jobs",
+   "target": "ac:AC-19.3.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_jobs",
+   "target": "ac:AC-19.3.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_jobs",
+   "target": "ac:AC-19.3.3"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_jobs",
+   "target": "ac:AC-19.3.4"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_jobs",
+   "target": "ac:AC-19.3.5"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_jobs",
+   "target": "ac:AC-19.3.6"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_jobs",
+   "target": "ac:AC-19.4.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec19_jobs",
+   "target": "ac:AC-19.4.2"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_jobs",
+   "target": "module:quantfund.cli"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_jobs",
+   "target": "module:quantfund.core.notify"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_jobs",
+   "target": "module:quantfund.ops"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_jobs",
+   "target": "module:quantfund.ops.housekeeping"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec19_jobs",
+   "target": "module:quantfund.ops.jobs"
+  },
+  {
+   "rel": "verifies",
    "source": "test:test_spec19_runs",
    "target": "ac:AC-19.1.1"
   },
@@ -9998,6 +10198,30 @@
    "label": "quantfund holdout"
   },
   {
+   "doc": "Print (or with --write, save) the macOS launchd agent that runs job-tick; you load it yourself",
+   "id": "cli:job-install",
+   "kind": "cli",
+   "label": "quantfund job-install"
+  },
+  {
+   "doc": "Run one scheduled job now: its steps in order, with retries, timeouts, logs and a notification (SPEC-19 \u00a719.3)",
+   "id": "cli:job-run",
+   "kind": "cli",
+   "label": "quantfund job-run"
+  },
+  {
+   "doc": "Last run of each job, and jobs that are stale (no success by their expected time)",
+   "id": "cli:job-status",
+   "kind": "cli",
+   "label": "quantfund job-status"
+  },
+  {
+   "doc": "Run every enabled job that is due now in its own time zone (what the launchd agent calls)",
+   "id": "cli:job-tick",
+   "kind": "cli",
+   "label": "quantfund job-tick"
+  },
+  {
    "doc": "Trip the latched kill switch",
    "id": "cli:kill",
    "kind": "cli",
@@ -10020,6 +10244,30 @@
    "id": "cli:lock",
    "kind": "cli",
    "label": "quantfund lock"
+  },
+  {
+   "doc": "Send a test message on every configured channel (QF_NOTIFY, QF_NOTIFY_WEBHOOK)",
+   "id": "cli:notify-test",
+   "kind": "cli",
+   "label": "quantfund notify-test"
+  },
+  {
+   "doc": "Checksummed backup of state/, research/, the runs index and the latest store versions; keeps the newest N",
+   "id": "cli:ops-backup",
+   "kind": "cli",
+   "label": "quantfund ops-backup"
+  },
+  {
+   "doc": "Hard-link identical archived raw payloads; no file is deleted",
+   "id": "cli:ops-dedupe-raw",
+   "kind": "cli",
+   "label": "quantfund ops-dedupe-raw"
+  },
+  {
+   "doc": "List (or with --apply delete) old store versions, orphan run bundles and old job logs",
+   "id": "cli:ops-prune",
+   "kind": "cli",
+   "label": "quantfund ops-prune"
   },
   {
    "doc": "Price a vanilla option with BSM, CRR and MC, and print Greeks",
@@ -10514,6 +10762,14 @@
     "def brief",
     "def dashboard",
     "def docs",
+    "def job_run",
+    "def job_tick",
+    "def job_status",
+    "def job_install",
+    "def notify_test",
+    "def ops_backup",
+    "def ops_prune",
+    "def ops_dedupe_raw",
     "def options"
    ],
    "doc": "Command-line interface: ``uv run quantfund --help``.",
@@ -10521,7 +10777,7 @@
    "kind": "module",
    "label": "quantfund.cli",
    "layer": "operator",
-   "loc": 811,
+   "loc": 940,
    "path": "quantfund/cli.py"
   },
   {
@@ -10600,6 +10856,20 @@
    "layer": "core",
    "loc": 65,
    "path": "quantfund/core/model_registry.py"
+  },
+  {
+   "api": [
+    "def secrets_from",
+    "def redact",
+    "class Notifier"
+   ],
+   "doc": "Notifications (SPEC-19 \u00a719.4). In ``core`` so the live runner and the job runner share one notifier.",
+   "id": "module:quantfund.core.notify",
+   "kind": "module",
+   "label": "quantfund.core.notify",
+   "layer": "core",
+   "loc": 96,
+   "path": "quantfund/core/notify.py"
   },
   {
    "api": [
@@ -11085,7 +11355,7 @@
    "kind": "module",
    "label": "quantfund.data.schema",
    "layer": "data",
-   "loc": 369,
+   "loc": 380,
    "path": "quantfund/data/schema.py"
   },
   {
@@ -11233,7 +11503,7 @@
    "kind": "module",
    "label": "quantfund.devtools.docgen",
    "layer": "tooling",
-   "loc": 622,
+   "loc": 623,
    "path": "quantfund/devtools/docgen.py"
   },
   {
@@ -11737,6 +12007,53 @@
    "layer": "live",
    "loc": 56,
    "path": "quantfund/monitoring/__init__.py"
+  },
+  {
+   "api": [],
+   "doc": "Operations: scheduled jobs and housekeeping (SPEC-19 \u00a719.3\u201319.4).",
+   "id": "module:quantfund.ops",
+   "kind": "module",
+   "label": "quantfund.ops",
+   "layer": "operator",
+   "loc": 1,
+   "path": "quantfund/ops/__init__.py"
+  },
+  {
+   "api": [
+    "def backup",
+    "def verify",
+    "def referenced_run_ids",
+    "def prune_plan",
+    "def prune",
+    "def dedupe_raw"
+   ],
+   "doc": "Housekeeping (SPEC-19 \u00a719.4): backup with checksums, pruning that never deletes evidence, raw-archive dedupe.",
+   "id": "module:quantfund.ops.housekeeping",
+   "kind": "module",
+   "label": "quantfund.ops.housekeeping",
+   "layer": "operator",
+   "loc": 182,
+   "path": "quantfund/ops/housekeeping.py"
+  },
+  {
+   "api": [
+    "class JobConfigError",
+    "class Step",
+    "class Job",
+    "def load_jobs",
+    "def load_dotenv",
+    "class StepResult",
+    "def subprocess_executor",
+    "class JobRunner",
+    "def launchd_plist"
+   ],
+   "doc": "Scheduled jobs (SPEC-19 \u00a719.3): ordered lists of existing CLI commands, with retries, timeouts, a lock, logs and alerts. A job adds no logic: anything it does, an operator can do by hand with the same command.",
+   "id": "module:quantfund.ops.jobs",
+   "kind": "module",
+   "label": "quantfund.ops.jobs",
+   "layer": "operator",
+   "loc": 368,
+   "path": "quantfund/ops/jobs.py"
   },
   {
    "api": [],
@@ -12830,6 +13147,14 @@
    "path": "state/dashboard/notes.jsonl"
   },
   {
+   "doc": "Every alert sent by the shared notifier (job runs, daily runs), after redaction. The log channel is always on, so an alert that failed to reach a phone is still on disk.",
+   "id": "store:notifications.jsonl",
+   "kind": "store",
+   "kind_detail": "state",
+   "label": "notifications.jsonl",
+   "path": "state/notifications.jsonl"
+  },
+  {
    "doc": "The paper venue's own state (cash, positions, fills, orders): the broker side of reconciliation.",
    "id": "store:paper_broker.json",
    "kind": "store",
@@ -12892,6 +13217,14 @@
    "kind_detail": "research",
    "label": "run bundle",
    "path": "runs/<run_id>/ (manifest.json, metrics.json, returns.parquet, weights.parquet, trades.parquet, rankings_latest.csv, weights_latest.csv, contributions.csv, factor.parquet, factor_summary.json, tear sheets)"
+  },
+  {
+   "doc": "One job_run event per scheduled-job run: status, reason, and per step its status, attempts, exit code and duration. Step logs are redacted of every credential in the environment.",
+   "id": "store:runs.jsonl",
+   "kind": "store",
+   "kind_detail": "state",
+   "label": "runs.jsonl",
+   "path": "state/jobs/runs.jsonl (+ state/jobs/<job_run_id>/<step>.log)"
   },
   {
    "doc": "Point-in-time security master: which entity held which identifier when. No two entities hold one identifier at the same time.",
@@ -13084,6 +13417,13 @@
    "label": "test_spec18_providers",
    "n_tests": 17,
    "path": "tests/test_spec18_providers.py"
+  },
+  {
+   "id": "test:test_spec19_jobs",
+   "kind": "test",
+   "label": "test_spec19_jobs",
+   "n_tests": 14,
+   "path": "tests/test_spec19_jobs.py"
   },
   {
    "id": "test:test_spec19_runs",

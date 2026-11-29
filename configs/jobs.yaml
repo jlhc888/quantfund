@@ -1,0 +1,46 @@
+# Scheduled jobs (SPEC-19 §19.3). Every job is disabled until you set `enabled: true`.
+#
+# A step's `cmd` is a quantfund sub-command line (no `quantfund` / `uv run`, never a shell string).
+# `needs` orders steps inside a job; a failed step skips the steps that need it, independent steps still run.
+# `after` makes a job wait for another job's success on the same day.
+# days: sessions (NYSE trading days) | daily | mon-fri | weekly:<mon..sun>
+#
+# Run one now:     uv run quantfund job-run nightly-backtest
+# See the plan:    uv run quantfund job-run nightly-backtest --dry-run
+# Status:          uv run quantfund job-status
+# Schedule (macOS): uv run quantfund job-install   (prints the launchd agent; --write installs the file)
+
+jobs:
+  nightly-data:
+    enabled: false
+    schedule: {time: "06:30", tz: "America/New_York", days: sessions}
+    expect_by: "08:00"
+    steps:
+      - {name: refresh, cmd: "data --config configs/momentum.yaml", retries: 2, timeout: 1800}
+      - {name: validate, cmd: "schema --validate", needs: [refresh]}
+      - {name: backup, cmd: "ops-backup", needs: [validate]}
+
+  nightly-backtest:
+    enabled: false
+    after: nightly-data
+    schedule: {time: "07:00", tz: "America/New_York", days: sessions}
+    expect_by: "09:00"
+    steps:
+      - {name: backtest, cmd: "backtest --config configs/momentum.yaml", timeout: 3600}
+
+  daily-trade:
+    enabled: false
+    after: nightly-data
+    schedule: {time: "07:30", tz: "America/New_York", days: sessions}   # last close's decision, fills at the open
+    expect_by: "09:00"
+    steps:
+      - {name: brief, cmd: "brief --config configs/momentum.yaml"}
+      - {name: run, cmd: "run-daily --config configs/momentum.yaml", needs: [brief]}
+
+  weekly-housekeeping:
+    enabled: false
+    schedule: {time: "10:00", tz: "America/New_York", days: "weekly:sat"}
+    steps:
+      - {name: prune, cmd: "ops-prune --apply"}
+      - {name: dedupe, cmd: "ops-dedupe-raw"}
+      - {name: validate, cmd: "schema --validate"}

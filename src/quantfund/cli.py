@@ -518,7 +518,9 @@ def run_daily_cmd(config: str = typer.Option(None), as_of: str = typer.Option(No
                                adv_shares=adv_sh.loc[prev].to_dict(), max_participation=cfg.execution.max_participation,
                                adv_notional=adv_usd.loc[prev].to_dict(), sigma=sig.loc[prev].to_dict())
         con.print(f"settled {len(filled)} working orders at the {d} open")
-    out = run_daily(cfg, panel, broker, d, dry_run=dry_run, force=force)
+    from quantfund.core.notify import Notifier
+
+    out = run_daily(cfg, panel, broker, d, dry_run=dry_run, force=force, notifier=Notifier.from_env(cfg.state_dir))
     con.print(f"[bold]{out.status}[/bold] {out.as_of}")
     if out.detail and not dry_run:
         con.print({k: v for k, v in out.detail.items() if k in ("status", "nav", "n_orders", "n_accepted", "rejected")})
@@ -783,6 +785,133 @@ def docs(check: bool = typer.Option(False, help="exit 1 if any generated doc is 
         raise typer.Exit(1 if bad else 0)
     changed = docgen.write(root)
     con.print({"written": changed} if changed else "generated docs already up to date")
+
+
+def _job_runner(root: str, jobs: str):
+    import os
+
+    from quantfund.core.notify import Notifier
+    from quantfund.ops.jobs import JobRunner, load_dotenv, load_jobs, subprocess_executor
+
+    r = Path(root).resolve()
+    names = {c.name or c.callback.__name__.replace("_", "-") for c in app.registered_commands}
+    env = load_dotenv(r / ".env")
+    return JobRunner(r, load_jobs(r / jobs, names), subprocess_executor(r),
+                     Notifier.from_env(r / "state", {**os.environ, **env}), env=env)
+
+
+@app.command("job-run")
+def job_run(name: str = typer.Argument(..., help="job name in the job file"), root: str = ".",
+            jobs: str = "configs/jobs.yaml", force: bool = typer.Option(False, help="ignore the day and `after` rules"),
+            dry_run: bool = typer.Option(False, help="print the plan, run nothing")):
+    """Run one scheduled job now: its steps in order, with retries, timeouts, logs and a notification (SPEC-19 §19.3)."""
+    jr = _job_runner(root, jobs)
+    if name not in jr.jobs:
+        raise typer.BadParameter(f"unknown job '{name}'; jobs: {sorted(jr.jobs)}")
+    rec = jr.run(name, force=force, dry_run=dry_run)
+    if dry_run:
+        for st in rec["plan"]:
+            con.print(f"  {st['step']}: quantfund {st['cmd']}" + (f"   (needs {st['needs']})" if st["needs"] else ""))
+        return
+    con.print(f"[bold]{name}: {rec['status']}[/bold]" + (f" — {rec['reason']}" if rec.get("reason") else ""))
+    for k, v in (rec.get("steps") or {}).items():
+        con.print(f"  {k}: {v['status']} (attempts {v['attempts']}, {v['duration']:.1f}s)")
+    if rec["status"] not in ("success", "skipped"):
+        raise typer.Exit(1)
+
+
+@app.command("job-tick")
+def job_tick(root: str = ".", jobs: str = "configs/jobs.yaml"):
+    """Run every enabled job that is due now in its own time zone (what the launchd agent calls)."""
+    jr = _job_runner(root, jobs)
+    recs = jr.tick()
+    for rec in recs:
+        con.print(f"{rec['job']}: {rec['status']}")
+    if any(r["status"] in ("failed", "partial") for r in recs):
+        raise typer.Exit(1)
+
+
+@app.command("job-status")
+def job_status(root: str = ".", jobs: str = "configs/jobs.yaml"):
+    """Last run of each job, and jobs that are stale (no success by their expected time)."""
+    from rich.table import Table
+
+    jr = _job_runner(root, jobs)
+    last = {}
+    for r in jr.records():
+        last[r["job"]] = r
+    stale = set(jr.stale())
+    t = Table("job", "enabled", "schedule", "last run", "status", "stale")
+    for name, j in jr.jobs.items():
+        r = last.get(name, {})
+        t.add_row(name, "yes" if j.enabled else "no", f"{j.days} {j.time} {j.tz}", r.get("started_at", "—")[:19],
+                  r.get("status", "—"), "[red]STALE[/red]" if name in stale else "")
+    con.print(t)
+    if stale:
+        raise typer.Exit(1)
+
+
+@app.command("job-install")
+def job_install(root: str = ".", interval: int = typer.Option(300, help="seconds between ticks"),
+                write: bool = typer.Option(False, help="write ~/Library/LaunchAgents/com.quantfund.jobs.plist")):
+    """Print (or with --write, save) the macOS launchd agent that runs job-tick; you load it yourself."""
+    import sys
+
+    from quantfund.ops.jobs import LABEL, launchd_plist
+
+    program = Path(sys.executable).parent / "quantfund"
+    plist = launchd_plist(Path(root).resolve(), program, interval)
+    if not write:
+        typer.echo(plist + "<!-- not written; re-run with --write to save it to ~/Library/LaunchAgents -->")
+        return
+    dest = Path.home() / "Library" / "LaunchAgents" / f"{LABEL}.plist"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(plist)
+    typer.echo(f"wrote {dest}\nload it with:\n  launchctl bootstrap gui/$(id -u) '{dest}'\n"
+               f"unload with:\n  launchctl bootout gui/$(id -u)/{LABEL}")
+
+
+@app.command("notify-test")
+def notify_test(state: str = "state", message: str = "quantfund test notification"):
+    """Send a test message on every configured channel (QF_NOTIFY, QF_NOTIFY_WEBHOOK)."""
+    from quantfund.core.notify import Notifier
+
+    n = Notifier.from_env(state)
+    failed = n(message)
+    con.print(f"channels: {', '.join(n.channels)}" + (f"  · failed: {n.failures}" if failed else "  · all delivered"))
+    if failed:
+        raise typer.Exit(1)
+
+
+@app.command("ops-backup")
+def ops_backup(root: str = ".", dest: str = "backups", store: str = "data_store", keep: int = 14):
+    """Checksummed backup of state/, research/, the runs index and the latest store versions; keeps the newest N."""
+    from quantfund.ops.housekeeping import backup
+
+    rep = backup(root, dest, store, keep)
+    con.print(f"backup {rep['path']}: {rep['files']} files, {rep['bytes'] / 1e6:.1f} MB, verified"
+              + (f"; removed {rep['removed']}" if rep["removed"] else ""))
+
+
+@app.command("ops-prune")
+def ops_prune(root: str = ".", store: str = "data_store", runs: str = "runs", keep_versions: int = 10,
+              log_days: int = 30, apply: bool = typer.Option(False, help="delete; without it, only list")):
+    """List (or with --apply delete) old store versions, orphan run bundles and old job logs. Never evidence."""
+    from quantfund.ops.housekeeping import prune, prune_plan
+
+    plan = prune(prune_plan(root, store, runs, keep_versions, log_days), apply=apply)
+    for item in plan:
+        con.print(f"  {'deleted' if apply else 'would delete'} {item['kind']}: {item['path']}  ({item['reason']})")
+    con.print(f"{len(plan)} item(s){'' if apply else ' — nothing deleted (use --apply)'}")
+
+
+@app.command("ops-dedupe-raw")
+def ops_dedupe_raw(store: str = "data_store"):
+    """Hard-link identical archived raw payloads; no file is deleted."""
+    from quantfund.ops.housekeeping import dedupe_raw
+
+    rep = dedupe_raw(store)
+    con.print(f"{rep['files']} raw files, {rep['linked']} linked, {rep['bytes_saved'] / 1e6:.1f} MB saved")
 
 
 @app.command()

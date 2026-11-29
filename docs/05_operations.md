@@ -42,6 +42,17 @@ is appended to `<state_dir>/control_audit.jsonl`. Brief preferences can hide INF
 - To browse in the app's preview pane: the `runs` entry in `.claude/launch.json` serves `runs/` on 127.0.0.1:8765.
 - `runs/` is gitignored. Bundles are evidence: do not edit them; a re-run makes a new bundle.
 
+## Scheduled jobs, alerts and housekeeping (SPEC-19 §19.3–19.4)
+- Jobs are in `configs/jobs.yaml`, all disabled until you set `enabled: true`. Each step is a quantfund command.
+- Try one: `quantfund job-run nightly-backtest --dry-run`, then without `--dry-run`. Status: `quantfund job-status`.
+- Schedule on macOS: `quantfund job-install` prints one launchd agent that runs `job-tick` every 5 minutes;
+  `--write` saves it, and you load it with the `launchctl bootstrap` line it prints.
+- Alerts: always logged to `state/notifications.jsonl`. Add `QF_NOTIFY=log,macos` and/or `QF_NOTIFY_WEBHOOK=<Slack
+  or Discord webhook URL>` to `.env`; check with `quantfund notify-test`. Credentials are redacted from logs and alerts.
+- Housekeeping: `quantfund ops-backup` (checksummed, keeps 14), `quantfund ops-prune` (lists; `--apply` deletes,
+  never a referenced run bundle), `quantfund ops-dedupe-raw` (hard-links identical raw payloads).
+- Job logs: `state/jobs/<job_run_id>/<step>.log`; history: `state/jobs/runs.jsonl`. `backups/` is gitignored.
+
 ## Data ingestion (SPEC-09, SPEC-17)
 Every fetch archives the exact bytes it was served beside the dataset, and appends rows without rewriting history.
 ```bash

@@ -137,6 +137,8 @@ erDiagram
 | [`HALT`](#halt) | state | Out-of-band stop sentinel: while the file exists no run starts | — | — | — | SPEC-08 |
 | [`notes.jsonl`](#notesjsonl) | state | Notes library: note_created / note_updated / note_closed / note_reopened | `seq` | — | — | SPEC-16 |
 | [`preferences.json`](#preferencesjson) | state | Brief-topic cadences (daily / weekly / off per area) | — | — | — | SPEC-16 |
+| [`runs.jsonl`](#runsjsonl) | state | One job_run event per scheduled-job run: status, reason, and per step its status, attempts, exit code and duration | `seq` | — | — | SPEC-19 §19.3 |
+| [`notifications.jsonl`](#notificationsjsonl) | state | Every alert sent by the shared notifier (job runs, daily runs), after redaction | — | — | — | SPEC-19 §19.4 |
 | [`ledger.jsonl`](#ledgerjsonl) | research | Every backtest is a trial: family, hypothesis, config + hash, metrics, evidence kind, eval window, prereg hash, exploratory and survivorship stamps | `seq` | — | — | SPEC-03 §03.4, SPEC-11 |
 | [`lifecycle.jsonl`](#lifecyclejsonl) | research | Research lifecycle per family: locked, holdout_started, holdout_completed | `seq` | — | — | SPEC-11 §11.6 |
 | [`manifest.json`](#manifestjson) | research | Artifact lineage: what data, code and parameters produced a feature, label or model | — | — | — | SPEC-11 |
@@ -643,6 +645,41 @@ Brief-topic cadences (daily / weekly / off per area). Never hides ACT or WATCH.
 | `topics` | json | yes | area → cadence |
 | `updated_by` | string | yes | operator |
 | `updated_at` | string | yes | when |
+
+### runs.jsonl
+
+One job_run event per scheduled-job run: status, reason, and per step its status, attempts, exit code and duration. Step logs are redacted of every credential in the environment.
+
+- **Location:** `state/jobs/runs.jsonl (+ state/jobs/<job_run_id>/<step>.log)`
+- **Key:** `seq`
+- **Written by:** ops.jobs, cli job-run, cli job-tick
+- **Read by:** cli job-status, ops.housekeeping
+- **Spec:** SPEC-19 §19.3
+
+| column | type | required | description |
+|---|---|---|---|
+| `seq` | int | yes | 1, 2, 3 … with no gaps |
+| `ts` | string | yes | ISO time the event was appended (UTC) |
+| `event` | string | yes | event name |
+| `payload` | json | yes | event body |
+| `prev_hash` | string | yes | hash of the previous event (genesis: 64 zeros) |
+| `hash` | string | yes | sha256(prev_hash + canonical [seq, ts, event, payload]) |
+
+### notifications.jsonl
+
+Every alert sent by the shared notifier (job runs, daily runs), after redaction. The log channel is always on, so an alert that failed to reach a phone is still on disk.
+
+- **Location:** `state/notifications.jsonl`
+- **Written by:** core.notify
+- **Read by:** operator
+- **Spec:** SPEC-19 §19.4
+
+| column | type | required | description |
+|---|---|---|---|
+| `ts` | string | yes | UTC ISO time |
+| `level` | string | yes | info / error |
+| `title` | string | yes | title |
+| `message` | string | yes | redacted message |
 
 ## Research records
 

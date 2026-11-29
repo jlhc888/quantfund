@@ -185,6 +185,7 @@ src/quantfund/
   options/     bsm, iv, trees, montecarlo, book, forward, surface, cf, variance, greeks_harness
   dashboard/   data (read-only views), controls (audited), app (Streamlit)
   devtools/    leaklint, docgen
+  ops/         scheduled jobs (job-tick under launchd), backup, prune, raw dedupe
   pipeline.py  composition root
   cli.py       `quantfund …` (27 commands)
 ```
@@ -211,3 +212,4 @@ src/quantfund/
 | ADR-16 | Generated docs (codebase reference, traceability, knowledge graph) with a staleness test | Hand-maintained module docs | this doc §2.6 |
 | ADR-17 | Paid providers sit behind our own parsers; raw prices rebuilt from split-adjusted bars, split adjustment detected per split; keys only in headers and redacted from archives | Using vendor fields as-is | SPEC-18 |
 | ADR-18 | A schema registry is the single description of every dataset; writes are validated against it | Implicit schemas in each module | SPEC-18 §18.4 |
+| ADR-19 | Every backtest writes an immutable run bundle; jobs are lists of CLI commands run by one launchd tick, with the notifier in `core` | Prefect / MLflow as the record; one launchd agent per job | SPEC-19 |

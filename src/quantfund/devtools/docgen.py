@@ -39,6 +39,7 @@ LAYERS = {  # package -> (layer id, layer label, rank: lower layers must not imp
     "research": ("research", "Research integrity (cross-cutting)", 8),
     "options": ("options", "Options (cross-cutting)", 8),
     "dashboard": ("operator", "Operator surface", 9),
+    "ops": ("operator", "Operator surface", 9),
     "devtools": ("tooling", "Developer tooling", 9),
     "": ("operator", "Operator surface", 9),  # quantfund/cli.py, __init__.py
 }

@@ -263,6 +263,17 @@ SCHEMAS: list[DatasetSchema] = [
                   "Brief-topic cadences (daily / weekly / off per area). Never hides ACT or WATCH.",
                   _c(topics=("json", "area → cadence"), updated_by=("string", "operator"), updated_at=("string", "when")),
                   producers=("dashboard.controls.Preferences",), spec="SPEC-16"),
+    DatasetSchema("runs.jsonl", "state", "state/jobs/runs.jsonl (+ state/jobs/<job_run_id>/<step>.log)",
+                  "One job_run event per scheduled-job run: status, reason, and per step its status, attempts, exit "
+                  "code and duration. Step logs are redacted of every credential in the environment.",
+                  JOURNAL_COLS, key=("seq",), producers=("ops.jobs", "cli job-run", "cli job-tick"),
+                  consumers=("cli job-status", "ops.housekeeping"), spec="SPEC-19 §19.3"),
+    DatasetSchema("notifications.jsonl", "state", "state/notifications.jsonl",
+                  "Every alert sent by the shared notifier (job runs, daily runs), after redaction. The log channel "
+                  "is always on, so an alert that failed to reach a phone is still on disk.",
+                  _c(ts=("string", "UTC ISO time"), level=("string", "info | error"), title=("string", "title"),
+                     message=("string", "redacted message")),
+                  producers=("core.notify",), consumers=("operator",), spec="SPEC-19 §19.4"),
     # ---------------------------------------------------------------- research
     DatasetSchema("ledger.jsonl", "research", "research/ledger.jsonl (+ research/ledger_returns/<trial_id>.parquet)",
                   "Every backtest is a trial: family, hypothesis, config + hash, metrics, evidence kind, eval window, "

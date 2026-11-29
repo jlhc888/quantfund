@@ -1,8 +1,10 @@
 # SPEC-19 — Run bundles, scheduled jobs and the production pointer
 
 > **Status:** **19a built** (`research/runs.py`, `research/tearsheet_html.py`, CLI `runs-list`, `runs-show`,
-> `runs-compare`; `backtest` writes a bundle). **19b** job runner, notifications and housekeeping, **19c** production
-> pointer and **19d** dashboard views are specified, not built. Each phase stands alone, in that order.
+> `runs-compare`; `backtest` writes a bundle). **19b built** (`ops/jobs.py`, `ops/housekeeping.py`,
+> `core/notify.py`, `configs/jobs.yaml`; CLI `job-run`, `job-tick`, `job-status`, `job-install`, `notify-test`,
+> `ops-backup`, `ops-prune`, `ops-dedupe-raw`). **19c** production pointer and **19d** dashboard views are
+> specified, not built.
 
 **Motivation:** every step of the fund exists as a CLI command, but four gaps remain:
 - **Nothing runs on its own.** Data refresh, backtest, validation and the daily run all need someone at a terminal.
@@ -85,60 +87,82 @@ requires.
 ```yaml
 jobs:
   nightly-data:
-    schedule: {time: "06:30", tz: "America/New_York", days: sessions}   # sessions | daily | mon-fri | weekly:sat
-    expect_by: "07:30"                                                   # stale after this
+    enabled: false                                                       # every shipped job starts disabled
+    schedule: {time: "06:30", tz: "America/New_York", days: sessions}   # sessions | daily | mon-fri | weekly:<day>
+    expect_by: "08:00"                                                   # stale after this
     steps:
-      - {name: refresh, cmd: "provider-fetch --provider equibles --dataset prices --symbols-file configs/universe.txt", retries: 2, timeout: 1800}
+      - {name: refresh, cmd: "data --config configs/momentum.yaml", retries: 2, timeout: 1800}
       - {name: validate, cmd: "schema --validate", needs: [refresh]}
-      - {name: backup, cmd: "ops backup", needs: [validate]}
+      - {name: backup, cmd: "ops-backup", needs: [validate]}
 ```
-- **Steps:** `cmd` is a `quantfund` sub-command line, never an arbitrary shell string. It runs as a subprocess
-  (`uv run quantfund …`) so a crash cannot take down the runner.
+- **Steps:** `cmd` is a `quantfund` sub-command line, never a shell string. Loading rejects a `cmd` that starts with
+  `quantfund` or `uv`, and any command name the CLI does not have.
+  - Each step runs in a child process with the same interpreter, so a crash cannot take down the runner. Child
+    output is plain text (no colour, standard tracebacks), so logs and alerts stay readable.
   - `needs` forms a DAG; a cycle or unknown name is rejected when the file loads.
-  - `retries` uses exponential back-off; `timeout` kills the step.
-  - `on_fail: stop` (default) skips every step that depends on it, while independent branches continue.
-- **Calendar:** `days: sessions` uses `core/calendar.is_session`. On a non-session the job records `skipped`.
-- **Lock:** one run per job at a time (a lock file with PID). A second start exits with `already_running`.
+  - `retries` uses exponential back-off (30 s, 60 s, …); `timeout` kills the step.
+  - A failed step skips every step that needs it; independent steps still run.
+  - Job status: `success` (every step succeeded), `partial` (some did), `failed` (none did), `skipped` (not a
+    scheduled day, or `after` not satisfied), `already_running`.
+- **Calendar:** `days: sessions` uses `core/calendar.is_session` on the local date in the job's `tz`. On any other
+  day the job records `skipped`. `--force` overrides the day and `after` rules for a manual run.
+- **Lock:** one run per job at a time (`state/jobs/<job>.lock` holding the PID). A second start returns
+  `already_running`; a lock left by a dead process is taken over.
 - **Records:**
-  - `state/jobs/runs.jsonl` gets one line per job run: `run_id, job, started_at, ended_at, status
-    (success | failed | partial | skipped | already_running), per-step {status, attempts, exit_code, duration}`;
-  - `state/jobs/<job_run_id>/<step>.log` holds each step's output;
-  - logs are scanned for the configured provider keys and redacted before writing.
+  - `state/jobs/runs.jsonl` is a hash-chained journal with one `job_run` event per run: `run_id, job, local_day,
+    started_at, ended_at, status, reason`, and per step `{status, attempts, exit_code, duration, reason}`;
+  - `state/jobs/<job_run_id>/<step>.log` holds each attempt's output;
+  - logs are redacted before writing: every environment value whose name looks like a credential (`KEY`, `TOKEN`,
+    `SECRET`, `PASSWORD`, `WEBHOOK`, `USER_AGENT`, `AUTH`) is replaced by `[REDACTED:<name>]`.
+- **Environment:** launchd starts jobs without the operator's shell, so the runner reads the project's `.env`
+  (`KEY=VALUE` lines) and passes it to the steps only. Values are never printed.
+- **Scheduling:** one launchd agent runs `quantfund job-tick` every 5 minutes. `tick` runs each enabled job that is
+  due: a scheduled day in the job's own time zone, past its `time`, not yet attempted that day. This keeps time
+  zones and daylight saving out of launchd, and a Mac that slept through the scheduled time runs the job on waking.
 - **CLI:**
-  - `quantfund job run <name> [--dry-run]`: `--dry-run` prints the plan;
-  - `quantfund job status`: last run of each job, and stale jobs;
-  - `quantfund job list`;
-  - `quantfund job install [--write]`: generates macOS launchd agents (one per job) that call `quantfund job run`.
-    By default it prints them; `--write` puts them in `~/Library/LaunchAgents` and prints the `launchctl` line for
-    the operator to run.
+  - `quantfund job-run <name> [--dry-run] [--force]`: `--dry-run` prints the plan; exits 1 unless the job succeeded
+    or was skipped;
+  - `quantfund job-tick`: run every due job (what launchd calls);
+  - `quantfund job-status`: last run of each job, and stale jobs (exits 1 if any is stale);
+  - `quantfund job-install [--write] [--interval 300]`: prints the launchd agent. `--write` saves it to
+    `~/Library/LaunchAgents/com.quantfund.jobs.plist` and prints the `launchctl bootstrap` line for the operator to
+    run; nothing is loaded automatically.
 
 **Default jobs** shipped in `configs/jobs.yaml`, all disabled until the operator enables them:
 
-| job | steps | when |
+| job | steps | when (New York) |
 |---|---|---|
-| `nightly-data` | refresh prices → refresh filings (EDGAR / Form 4 / Congress) → `schema --validate` → backup | sessions, after the data vendor's update |
-| `nightly-backtest` | backtest the production config (§19.4) → run bundle | after `nightly-data` succeeds |
-| `daily-trade` | `brief` → `run-daily` (stage from config) | sessions, before the open |
-| `weekly-housekeeping` | `ops prune` → `ops dedupe-raw` → `schema --validate` | Saturday |
+| `nightly-data` | `data` refresh → `schema --validate` → `ops-backup` | sessions 06:30, stale after 08:00 |
+| `nightly-backtest` | `backtest` → run bundle | sessions 07:00, after `nightly-data` |
+| `daily-trade` | `brief` → `run-daily` (last close's decision; orders fill at the open) | sessions 07:30, after `nightly-data` |
+| `weekly-housekeeping` | `ops-prune --apply` → `ops-dedupe-raw` → `schema --validate` | Saturday 10:00 |
 
 A job can depend on another job's success that day (`after: nightly-data`); if that has not succeeded, the job
-records `skipped` with the reason.
+records `skipped` with the reason, and a notification is sent.
 
-## 19.4 Notifications and housekeeping (`ops/notify.py`, `ops/housekeeping.py`) — phase 19b
-- **`Notifier` channels** (several at once, each failure caught, as `live/runner._notify` already does):
+## 19.4 Notifications and housekeeping (`core/notify.py`, `ops/housekeeping.py`) — phase 19b
+- **`Notifier`** lives in `core` so the live runner (L7) and the job runner share it without breaking the layer
+  rule. Channels, several at once, each failure caught and recorded, never raised:
   - `log` (always): `state/notifications.jsonl`;
-  - `macos`: a desktop notification;
-  - `webhook`: a POST to the URL in `QF_NOTIFY_WEBHOOK` (Slack- and Discord-compatible JSON).
+  - `macos`: a desktop notification (`osascript`);
+  - `webhook`: a JSON POST to `QF_NOTIFY_WEBHOOK` (`text` for Slack, `content` for Discord).
 
-  `run-daily` uses the same notifier, replacing its ad-hoc callable.
-- **Message:** job, status, failed step and its last 5 log lines (redacted), run id, duration. Daily trade
-  messages keep their current form.
-- **`quantfund ops backup`:** a timestamped copy of `state/`, `research/` and the store's current versions to
-  `backups/`, with a `SHA256SUMS` file. It keeps the last N (default 14) and verifies the checksums after writing.
-- **`quantfund ops prune [--apply]`:** old store versions, run bundles and job logs past retention. It lists by
-  default and deletes only with `--apply`. Anything referenced (principle 5) is never a candidate.
-- **`quantfund ops dedupe-raw`:** archived raw responses are content-addressed by sha256; duplicates are
-  hard-linked, never deleted.
+  `QF_NOTIFY=log,macos,webhook` picks channels; setting `QF_NOTIFY_WEBHOOK` adds `webhook`. `run-daily` now passes
+  this notifier to the live runner. `quantfund notify-test` sends a test message on every channel.
+- **Message:** job, status, run id, each step's status (and attempts when retried), and the failed step's last 5
+  log lines. Everything is redacted again before it leaves the process. Daily trade messages keep their form.
+- **`quantfund ops-backup`:** copies `state/`, `research/`, `runs/index.jsonl` and the latest version of every
+  store dataset to `backups/<UTC timestamp>/` with a `SHA256SUMS` file. It is written to a temporary folder,
+  renamed, verified against the checksums, then only the newest N (default 14) are kept.
+- **`quantfund ops-prune [--apply]`:** lists by default; deletes only with `--apply`. Candidates:
+  - store versions older than the newest `--keep-versions` (default 10) of each dataset. Store versions are not
+    referenced by id anywhere (trials record a data hash), so this count is the protection;
+  - run bundles no journal references (a bundle id in any `research/` or `state/` journal is protected, so
+    ledger trials and production versions are covered), and unfinished bundle writes. Never a bundle younger than
+    a day, because its trial may still be being recorded;
+  - job log folders older than `--log-days` (default 30).
+- **`quantfund ops-dedupe-raw`:** identical archived raw payloads (`raw.*` attachments and files under `raw/`
+  folders) are hard-linked. Every path keeps the same bytes; nothing is deleted.
 
 ## 19.5 Production pointer (`live/production.py`) — phase 19c
 `state/<strategy>/production.jsonl` is hash-chained like the other journals. Each entry: `version` (v1, v2, …),
@@ -195,10 +219,10 @@ scheduling.
 | AC-19.3.2 | a step that fails once then succeeds is retried and the job ends `success` with `attempts = 2`; a step past its timeout is killed and fails |
 | AC-19.3.3 | a second concurrent run of the same job exits `already_running`; a `sessions` job on a NYSE holiday records `skipped` |
 | AC-19.3.4 | step logs and notifications never contain a configured provider key (redaction test with a planted key) |
-| AC-19.3.5 | `job status` reports a job stale when it has no success after `expect_by` |
-| AC-19.3.6 | `job install` without `--write` writes nothing outside the project |
+| AC-19.3.5 | `job-status` reports a job stale when it has no success after `expect_by` |
+| AC-19.3.6 | `job-install` without `--write` writes nothing |
 | AC-19.4.1 | a failing notification channel does not fail the job, and other channels still deliver |
-| AC-19.4.2 | `ops backup` verifies its checksums; `ops prune` without `--apply` deletes nothing, and with `--apply` never deletes a version or bundle referenced by a trial, lock, approval or production version |
+| AC-19.4.2 | `ops-backup` verifies its checksums; `ops-prune` without `--apply` deletes nothing, and with `--apply` never deletes a version or bundle referenced by a trial, lock, approval or production version |
 | AC-19.5.1 | `production promote` is refused for: config-hash mismatch, a lock not `HOLDOUT_PASSED`, a survivorship-unsafe trial, no valid approval |
 | AC-19.5.2 | rollback appends a new version pointing at the previous run; the journal's hash chain verifies |
 | AC-19.5.3 | `run-daily` in PAPER halts at preflight when the config hash differs from production; SHADOW logs and continues |
