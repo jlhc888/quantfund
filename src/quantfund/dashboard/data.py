@@ -506,3 +506,161 @@ def jobs_status(root: str | Path, jobs_file: str = "configs/jobs.yaml") -> dict:
 def job_log(root: str | Path, run_id: str, step: str) -> str:
     p = Path(root) / "state" / "jobs" / run_id / f"{step}.log"
     return p.read_text() if p.exists() else ""
+
+
+# ------------------------------------------------------------------ market desk (SPEC-21 §21.1–21.2)
+def store_latest(store_root: str | Path, name: str) -> tuple[pd.DataFrame, dict]:
+    """Latest version of a store dataset and its metadata, read without creating anything. Missing -> empty."""
+    d = Path(store_root) / name
+    vs = sorted((int(p.name[2:]), p) for p in d.glob("v=*") if p.name[2:].isdigit()) if d.is_dir() else []
+    if not vs:
+        return pd.DataFrame(), {}
+    p = vs[-1][1]
+    meta = json.loads((p / "meta.json").read_text()) if (p / "meta.json").exists() else {}
+    return pd.read_parquet(p / "data.parquet"), meta
+
+
+def market_close(store_root: str | Path) -> pd.DataFrame:
+    px, _ = store_latest(store_root, "market_prices")
+    if px.empty:
+        return pd.DataFrame()
+    return px.pivot_table(index="date", columns="symbol", values="close").sort_index()
+
+
+def perf_table(close: pd.DataFrame, names: dict[str, str]) -> pd.DataFrame:
+    """Last price and 1D / 1W / 1M / 3M / YTD / 1Y returns for each symbol present (each on its own calendar)."""
+    rows = []
+    for sym, label in names.items():
+        if close.empty or sym not in close.columns:
+            continue
+        s = close[sym].dropna()
+        if len(s) < 2:
+            continue
+        last, d = float(s.iloc[-1]), s.index[-1]
+
+        def back(days: int) -> float:
+            prior = s[s.index <= d - pd.Timedelta(days=days)]
+            return last / float(prior.iloc[-1]) - 1 if len(prior) else np.nan
+
+        ytd = s[s.index < pd.Timestamp(d.year, 1, 1)]
+        rows.append({"symbol": sym, "name": label, "last": last, "1D": last / float(s.iloc[-2]) - 1, "1W": back(7),
+                     "1M": back(30), "3M": back(91), "YTD": last / float(ytd.iloc[-1]) - 1 if len(ytd) else np.nan,
+                     "1Y": back(365), "as_of": d})
+    return pd.DataFrame(rows)
+
+
+def heatmap_frame(close: pd.DataFrame, sectors: dict[str, str]) -> pd.DataFrame:
+    """Day return per scan symbol with its sector (for the treemap)."""
+    t = perf_table(close, {s: s for s in sectors})
+    if t.empty:
+        return t
+    t["sector"] = t["symbol"].map(sectors)
+    return t[["symbol", "sector", "last", "1D", "1M"]]
+
+
+def smart_money(store_root: str | Path, n: int = 15) -> dict[str, pd.DataFrame]:
+    """Latest insider open-market buys, Congress trades, 13D/G filings and 13F positions from the store."""
+    out = {}
+    f4, _ = store_latest(store_root, "form4")
+    if len(f4):
+        buys = f4[(f4["code"] == "P") & (f4["acquired"].astype(bool))] if "acquired" in f4 else f4[f4["code"] == "P"]
+        out["insider_buys"] = buys.sort_values("available_at", ascending=False).head(n)[
+            [c for c in ("entity", "owner", "date", "shares", "price", "value", "plan", "available_at") if c in buys]]
+    cg, _ = store_latest(store_root, "congress")
+    if len(cg):
+        out["congress"] = cg.sort_values("available_at", ascending=False).head(n)[
+            [c for c in ("member", "exch_ticker", "asset", "type", "tx_date", "amount_low", "amount_high",
+                         "available_at") if c in cg]]
+    bo, _ = store_latest(store_root, "beneficial_ownership")
+    if len(bo):
+        out["13d_13g"] = bo.sort_values("available_at", ascending=False).head(n)[
+            [c for c in ("entity", "filer_name", "kind", "pct", "shares", "event_date", "available_at") if c in bo]]
+    h, _ = store_latest(store_root, "holdings13f")
+    if len(h):
+        last = h[h["period_end"] == h["period_end"].max()] if "period_end" in h else h
+        out["13f"] = last.sort_values("value", ascending=False).head(n)[
+            [c for c in ("filer", "cusip", "put_call", "shares", "value", "period_end") if c in last]]
+    return out
+
+
+# ------------------------------------------------------------------ broker accounts (SPEC-21 §21.4)
+def rolling_beta(r: pd.Series, bench: pd.Series, window: int = 63, min_periods: int = 20) -> pd.Series:
+    """AC-21.4.1: cov(r, b) / var(b) over a trailing window."""
+    df = pd.concat([r.rename("r"), bench.rename("b")], axis=1).dropna()
+    if df.empty:
+        return pd.Series(dtype=float)
+    cov = df["r"].rolling(window, min_periods=min_periods).cov(df["b"])
+    return (cov / df["b"].rolling(window, min_periods=min_periods).var()).rename("beta")
+
+
+def equity_metrics(eq: pd.Series) -> dict:
+    if len(eq) < 2:
+        return {"nav": float(eq.iloc[-1]) if len(eq) else None}
+    r = eq.pct_change().dropna()
+    dd = eq / eq.cummax() - 1
+    return {"nav": float(eq.iloc[-1]), "gain": float(eq.iloc[-1] - eq.iloc[0]), "return": float(eq.iloc[-1] / eq.iloc[0] - 1),
+            "sharpe": float(r.mean() / r.std() * np.sqrt(252)) if r.std() > 0 else np.nan,
+            "max_dd": float(dd.min()), "current_dd": float(dd.iloc[-1]), "sessions": len(eq),
+            "first": eq.index[0], "last": eq.index[-1]}
+
+
+def account_overview(configs: dict[str, Path], bench_close: pd.Series | None = None) -> dict:
+    """Per broker account (state folder): broker, mode, metrics, equity; plus a combined NAV row."""
+    rows, eqs = [], {}
+    for sd, (name, cfg) in unique_accounts(configs).items():
+        a = account_summary(cfg)
+        v = cfg.execution.venue
+        broker = v.broker if v else "paper (built-in)"
+        mode = v.mode if v else (a["approval"] or {}).get("stage", "paper")
+        m = equity_metrics(a["equity"])
+        eqs[sd] = a["equity"]
+        rows.append({"account": sd, "config": name, "broker": broker, "mode": mode, **m,
+                     "kill": a["kill"]["level_name"], "halt": bool(a["halt"])})
+    combined = pd.DataFrame(eqs).sort_index().ffill().sum(axis=1, min_count=1) if eqs and any(len(e) for e in
+                                                                                               eqs.values()) else \
+        pd.Series(dtype=float)
+    betas = {}
+    if bench_close is not None and len(bench_close):
+        b = bench_close.pct_change()
+        for sd, e in list(eqs.items()) + [("combined", combined)]:
+            if len(e) > 20:
+                betas[sd] = rolling_beta(e.pct_change(), b.reindex(e.index))
+    return {"rows": pd.DataFrame(rows), "equity": eqs, "combined": combined, "combined_metrics":
+            equity_metrics(combined.dropna()) if len(combined) else {}, "beta": betas}
+
+
+# ------------------------------------------------------------------ strategy overview (SPEC-21 §21.5)
+def strategy_overview(configs: dict[str, Path], runs_dir: str | Path = "runs") -> pd.DataFrame:
+    """AC-21.5.1: one row per config with its stage (live / paper / backtest) and its best available evidence."""
+    from quantfund.research.runs import index as runs_index
+
+    bundles = {}
+    for r in runs_index(runs_dir):
+        bundles[r["strategy"]] = r  # the index is append-only: the last one per strategy is the latest
+    rows = []
+    for name, p in configs.items():
+        cfg = FundConfig.load(p)
+        a = account_summary(cfg)
+        v = cfg.execution.venue
+        prod = production_state(cfg.state_dir)["current"]
+        runs = len(a["equity"])
+        if v is not None and v.mode == "live" and prod is not None:
+            stage = "live"
+        elif runs:
+            stage = "paper"
+        else:
+            stage = "backtest"
+        m = equity_metrics(a["equity"]) if runs >= 2 else {}
+        b = bundles.get(cfg.strategy, {})
+        rows.append({"config": name, "strategy": cfg.strategy, "stage": stage,
+                     "broker": v.broker if v else "paper (built-in)", "sessions": runs,
+                     "nav": m.get("nav", np.nan), "return": m.get("return", np.nan),
+                     "sharpe": m.get("sharpe", np.nan), "max_dd": m.get("max_dd", np.nan),
+                     "backtest_sharpe": b.get("sharpe", np.nan), "backtest_cagr": b.get("cagr", np.nan),
+                     "backtest_max_dd": b.get("max_drawdown", np.nan),
+                     "last_run": a["equity"].index[-1].date().isoformat() if runs else "—",
+                     "production": f"v{prod['version']}" if prod else "—", "latest_bundle": b.get("run_id") or "—"})
+    df = pd.DataFrame(rows)
+    num = ["nav", "return", "sharpe", "max_dd", "backtest_sharpe", "backtest_cagr", "backtest_max_dd"]
+    df[num] = df[num].apply(pd.to_numeric, errors="coerce")
+    return df

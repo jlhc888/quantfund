@@ -880,11 +880,18 @@ def venue_check(config: str = typer.Option(...)):
     """Read-only broker check: identity, environment, account in USD, mapped positions, open orders, today's fills."""
     from quantfund.execution.venues.base import ny_session, session_bounds_utc
 
+    from quantfund.ops.status import write_venue_status
+
     cfg = _cfg(config)
     b = _venue(cfg)
-    b.connect()
     try:
+        b.connect()
         a = b.account()
+    except Exception as e:
+        write_venue_status(cfg.state_dir, False, f"{type(e).__name__}: {e}")
+        raise
+    write_venue_status(cfg.state_dir, True, f"{b.venue} {b.mode.value} connected · NAV {a.nav:,.0f} USD")
+    try:
         con.print(f"[bold]{b.venue}[/bold] {b.mode.value} · account {b.account_id} · identity checks passed")
         con.print(f"NAV {a.nav:,.2f} USD · cash {a.cash:,.2f} · buying power {a.buying_power:,.2f}")
         con.print(f"positions: {b.positions() or 'none'}")
@@ -894,6 +901,44 @@ def venue_check(config: str = typer.Option(...)):
         con.print(f"capabilities: {sorted(c.value for c in b.capabilities())} · open_style {b.open_style}")
     finally:
         b.disconnect()
+
+
+@app.command("market-snapshot")
+def market_snapshot(store: str = "data_store", market: str = "configs/market.yaml",
+                    dashboard_state: str = "state/dashboard"):
+    """Fetch the market desk's data (prices, news, unusual volume and options, Finviz screens) into the store
+    (SPEC-21 §21.1). The dashboard only reads what this writes."""
+    from quantfund.dashboard.controls import Watchlist
+    from quantfund.data.market import MarketConfig, YahooSources, snapshot
+    from quantfund.data.store import ParquetStore
+
+    rep = snapshot(ParquetStore(store), MarketConfig.load(market), YahooSources(),
+                   Watchlist(dashboard_state).symbols())
+    for name, v in rep["written"].items():
+        n_err = len(rep["errors"].get(name, []))
+        con.print(f"  {name}: v{v}" + (f" · {n_err} symbol error(s)" if n_err else ""))
+    con.print(f"market snapshot at {rep['fetched_at'][:19]} UTC")
+
+
+@app.command("status-check")
+def status_check(root: str = ".", out: str = "state/system_status.json"):
+    """One cheap request per configured data provider and a connection check per configured broker; results go to
+    state/system_status.json for the Status page (SPEC-21 §21.3)."""
+    import os
+
+    from quantfund.ops.jobs import load_dotenv
+    from quantfund.ops.status import default_probes, run_checks
+
+    r = Path(root)
+    env = {**load_dotenv(r / ".env"), **os.environ}
+    from quantfund.dashboard.data import discover_configs
+
+    cs = discover_configs(r / "configs")
+    doc = run_checks(default_probes(r, cs, env), r / out, env)
+    for x in doc["results"]:
+        con.print(f"  {'OK  ' if x['ok'] else 'FAIL'} {x['name']}: {x['detail']} ({x['latency_ms']:.0f} ms)")
+    if not all(x["ok"] for x in doc["results"]):
+        raise typer.Exit(1)
 
 
 @app.command("venue-qualify")

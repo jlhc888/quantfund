@@ -53,10 +53,10 @@ flowchart TB
     operator -->|1| alpha
     operator -->|2| backtest
     operator -->|4| composition
-    operator -->|11| core
-    operator -->|15| data
-    operator -->|6| execution
-    operator -->|1| features
+    operator -->|14| core
+    operator -->|20| data
+    operator -->|7| execution
+    operator -->|2| features
     operator -->|11| live
     operator -->|4| options
     operator -->|11| research

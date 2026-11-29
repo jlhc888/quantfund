@@ -95,6 +95,21 @@ erDiagram
         string source PK
         ts_utc available_at
     }
+    MARKET_PRICES {
+        date date PK
+        string symbol PK
+    }
+    MARKET_NEWS {
+        string id PK
+    }
+    UNUSUAL_VOLUME {
+        string symbol PK
+    }
+    UNUSUAL_OPTIONS {
+        string contract PK
+    }
+    FINVIZ_SCREEN {
+    }
     SECMASTER ||--o{ PRICES : "symbol = ticker id, valid on date"
     SECMASTER ||--o{ FUNDAMENTALS : "entity"
     SECMASTER ||--o{ FORM4 : "entity"
@@ -137,6 +152,14 @@ erDiagram
 | [`HALT`](#halt) | state | Out-of-band stop sentinel: while the file exists no run starts | — | — | — | SPEC-08 |
 | [`notes.jsonl`](#notesjsonl) | state | Notes library: note_created / note_updated / note_closed / note_reopened | `seq` | — | — | SPEC-16 |
 | [`preferences.json`](#preferencesjson) | state | Brief-topic cadences (daily / weekly / off per area) | — | — | — | SPEC-16 |
+| [`market_prices`](#marketprices) | store | Market desk prices (SPEC-21): two years of daily close and volume for indices, sector ETFs, world indices, macro proxies, the scan universe and the watchlist | `date`, `symbol` | date | — | SPEC-21 §21.1 |
+| [`market_news`](#marketnews) | store | Headlines for the desk; one row per story, with the feeds that carried it | `id` | — | — | SPEC-21 §21.1 |
+| [`unusual_volume`](#unusualvolume) | store | Scan symbols whose last volume is at least 2 | `symbol` | — | — | SPEC-21 §21.1 |
+| [`unusual_options`](#unusualoptions) | store | Option contracts (nearest two expiries) with volume of at least 500 and at least twice open interest, by notional: positions opened that day | `contract` | — | — | SPEC-21 §21.1 |
+| [`finviz_screen`](#finvizscreen) | store | Rows of the configured Finviz Elite export screens (only with QF_FINVIZ_TOKEN); columns as Finviz exports them, plus the screen name | — | — | — | SPEC-21 §21.1 |
+| [`system_status.json`](#systemstatusjson) | state | The last active status check: one result per provider and broker, with latency and a redacted error | — | — | — | SPEC-21 §21.3 |
+| [`venue_status.json`](#venuestatusjson) | state | The last broker connection check for an account | — | — | — | SPEC-21 §21.3 |
+| [`watchlist.jsonl`](#watchlistjsonl) | state | Watchlist on a hash-chained journal: watch_added / watch_removed, each with who did it | `seq` | — | — | SPEC-21 §21.6 |
 | [`venue_instruments.json`](#venueinstrumentsjson) | state | Our symbols mapped to each broker's instrument ids (IB conId, Alpaca asset_id, moomoo code), qualified once: exactly one US stock or ETF in USD with multiplier 1 | `venue`, `symbol` | — | — | SPEC-20 §20.1 |
 | [`production.jsonl`](#productionjsonl) | state | The production pointer: one `version` event per promote or rollback, naming the run bundle and config hash the daily run may trade | `seq` | — | — | SPEC-19 §19.5 |
 | [`runs.jsonl`](#runsjsonl) | state | One job_run event per scheduled-job run: status, reason, and per step its status, attempts, exit code and duration | `seq` | — | — | SPEC-19 §19.3 |
@@ -483,6 +506,101 @@ SEC fails-to-deliver by settlement date.
 | `source` | string | yes | equibles |
 | `available_at` | ts_utc | yes | knowledge time: when the row could first be known (UTC) |
 
+### market_prices
+
+Market desk prices (SPEC-21): two years of daily close and volume for indices, sector ETFs, world indices, macro proxies, the scan universe and the watchlist. Not point-in-time research data: a display snapshot from Yahoo Finance.
+
+- **Location:** `data_store/market_prices/v=<n>/`
+- **Key:** `date`, `symbol`
+- **Event time:** `date` · **knowledge time:** `—`
+- **Written by:** data.market, cli market-snapshot
+- **Read by:** dashboard desk, features.market_mood
+- **Spec:** SPEC-21 §21.1
+
+| column | type | required | description |
+|---|---|---|---|
+| `date` | date | yes | session |
+| `symbol` | string | yes | Yahoo ticker |
+| `close` | float | yes | close |
+| `volume` | float | yes | volume |
+
+### market_news
+
+Headlines for the desk; one row per story, with the feeds that carried it.
+
+- **Location:** `data_store/market_news/v=<n>/`
+- **Key:** `id`
+- **Written by:** data.market
+- **Read by:** dashboard desk
+- **Spec:** SPEC-21 §21.1
+
+| column | type | required | description |
+|---|---|---|---|
+| `id` | string | yes | story id |
+| `time` | ts_utc | yes | published |
+| `title` | string | yes | headline |
+| `publisher` | string | yes | publisher |
+| `link` | string | yes | URL |
+| `tickers` | string | yes | feeds |
+
+### unusual_volume
+
+Scan symbols whose last volume is at least 2.5 times their prior 20-day average.
+
+- **Location:** `data_store/unusual_volume/v=<n>/`
+- **Key:** `symbol`
+- **Written by:** data.market
+- **Read by:** dashboard desk
+- **Spec:** SPEC-21 §21.1
+
+| column | type | required | description |
+|---|---|---|---|
+| `symbol` | string | yes | ticker |
+| `date` | date | yes | session |
+| `volume` | float | yes | last volume |
+| `avg_volume` | float | yes | 20-day average |
+| `ratio` | float | yes | volume / average |
+| `sector` | string | yes | sector |
+| `return` | float | yes | day return |
+
+### unusual_options
+
+Option contracts (nearest two expiries) with volume of at least 500 and at least twice open interest, by notional: positions opened that day.
+
+- **Location:** `data_store/unusual_options/v=<n>/`
+- **Key:** `contract`
+- **Written by:** data.market
+- **Read by:** dashboard desk
+- **Spec:** SPEC-21 §21.1
+
+| column | type | required | description |
+|---|---|---|---|
+| `symbol` | string | yes | underlying |
+| `contract` | string | yes | contract symbol |
+| `type` | string | yes | call / put |
+| `expiry` | string | yes | expiry |
+| `strike` | float | yes | strike |
+| `last` | float | yes | last price |
+| `volume` | float | yes | volume |
+| `open_interest` | float | yes | open interest |
+| `vol_oi` | float | yes | volume / open interest |
+| `notional` | float | yes | volume × last × 100 |
+| `iv` | float | yes | implied volatility |
+| `as_of` | string | yes | snapshot day |
+
+### finviz_screen
+
+Rows of the configured Finviz Elite export screens (only with QF_FINVIZ_TOKEN); columns as Finviz exports them, plus the screen name.
+
+- **Location:** `data_store/finviz_screen/v=<n>/`
+- **Written by:** data.market
+- **Read by:** dashboard desk
+- **Spec:** SPEC-21 §21.1
+
+| column | type | required | description |
+|---|---|---|---|
+| `screen` | string | yes | screen name from configs/market.yaml |
+
 ## State files
 
 ### journal.jsonl
@@ -647,6 +765,54 @@ Brief-topic cadences (daily / weekly / off per area). Never hides ACT or WATCH.
 | `topics` | json | yes | area → cadence |
 | `updated_by` | string | yes | operator |
 | `updated_at` | string | yes | when |
+
+### system_status.json
+
+The last active status check: one result per provider and broker, with latency and a redacted error.
+
+- **Location:** `state/system_status.json`
+- **Written by:** ops.status, cli status-check
+- **Read by:** dashboard status
+- **Spec:** SPEC-21 §21.3
+
+| column | type | required | description |
+|---|---|---|---|
+| `checked_at` | string | yes | UTC ISO time |
+| `results` | json | yes | name, ok, latency_ms, detail |
+
+### venue_status.json
+
+The last broker connection check for an account.
+
+- **Location:** `state/<strategy>/venue_status.json`
+- **Written by:** cli venue-check, ops.status
+- **Read by:** dashboard status
+- **Spec:** SPEC-21 §21.3
+
+| column | type | required | description |
+|---|---|---|---|
+| `checked_at` | string | yes | UTC ISO time |
+| `ok` | bool | yes | connected and identity checks passed |
+| `detail` | string | yes | redacted detail |
+
+### watchlist.jsonl
+
+Watchlist on a hash-chained journal: watch_added / watch_removed, each with who did it.
+
+- **Location:** `state/dashboard/watchlist.jsonl`
+- **Key:** `seq`
+- **Written by:** dashboard.controls.Watchlist
+- **Read by:** dashboard desk, cli market-snapshot
+- **Spec:** SPEC-21 §21.6
+
+| column | type | required | description |
+|---|---|---|---|
+| `seq` | int | yes | 1, 2, 3 … with no gaps |
+| `ts` | string | yes | ISO time the event was appended (UTC) |
+| `event` | string | yes | event name |
+| `payload` | json | yes | event body |
+| `prev_hash` | string | yes | hash of the previous event (genesis: 64 zeros) |
+| `hash` | string | yes | sha256(prev_hash + canonical [seq, ts, event, payload]) |
 
 ### venue_instruments.json
 

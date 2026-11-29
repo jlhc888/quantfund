@@ -1,0 +1,125 @@
+# What the market desk covers (SPEC-21 §21.1). Symbols are Yahoo Finance tickers.
+# The dashboard watchlist is added to scan, options and news automatically.
+
+indices:
+  "^GSPC": S&P 500
+  "^IXIC": Nasdaq Composite
+  "^DJI": Dow Jones
+  "^RUT": Russell 2000
+  "^VIX": VIX
+
+sectors:
+  XLK: Technology
+  XLF: Financials
+  XLV: Health Care
+  XLY: Consumer Discretionary
+  XLP: Consumer Staples
+  XLE: Energy
+  XLI: Industrials
+  XLB: Materials
+  XLU: Utilities
+  XLRE: Real Estate
+  XLC: Communication Services
+
+international:
+  "^N225": Japan (Nikkei 225)
+  "^HSI": Hong Kong (Hang Seng)
+  "000001.SS": China (Shanghai)
+  "^KS11": South Korea (KOSPI)
+  "^TWII": Taiwan (TAIEX)
+  "^KLSE": Malaysia (FTSE Bursa KLCI)
+  "^STI": Singapore (STI)
+  "^AXJO": Australia (ASX 200)
+  "^BSESN": India (Sensex)
+  "^FTSE": UK (FTSE 100)
+  "^GDAXI": Germany (DAX)
+  "^FCHI": France (CAC 40)
+  "^STOXX50E": Euro Stoxx 50
+  "^BVSP": Brazil (Bovespa)
+  "^GSPTSE": Canada (TSX)
+
+macro:
+  SPY: S&P 500 ETF
+  RSP: S&P 500 equal weight
+  TLT: 20+ year Treasuries
+  IEF: 7-10 year Treasuries
+  HYG: High-yield bonds
+  GLD: Gold
+  UUP: US dollar
+  BTC-USD: Bitcoin
+
+scan:  # symbol: sector (for heatmaps, unusual volume and the 52-week-high count)
+  AAPL: Technology
+  MSFT: Technology
+  NVDA: Technology
+  AVGO: Technology
+  ORCL: Technology
+  CRM: Technology
+  AMD: Technology
+  ADBE: Technology
+  CSCO: Technology
+  INTC: Technology
+  GOOGL: Communication Services
+  META: Communication Services
+  NFLX: Communication Services
+  DIS: Communication Services
+  TMUS: Communication Services
+  AMZN: Consumer Discretionary
+  TSLA: Consumer Discretionary
+  HD: Consumer Discretionary
+  MCD: Consumer Discretionary
+  NKE: Consumer Discretionary
+  BKNG: Consumer Discretionary
+  WMT: Consumer Staples
+  PG: Consumer Staples
+  KO: Consumer Staples
+  PEP: Consumer Staples
+  COST: Consumer Staples
+  JPM: Financials
+  BAC: Financials
+  WFC: Financials
+  GS: Financials
+  MS: Financials
+  V: Financials
+  MA: Financials
+  BRK-B: Financials
+  LLY: Health Care
+  UNH: Health Care
+  JNJ: Health Care
+  ABBV: Health Care
+  MRK: Health Care
+  PFE: Health Care
+  TMO: Health Care
+  XOM: Energy
+  CVX: Energy
+  COP: Energy
+  SLB: Energy
+  CAT: Industrials
+  GE: Industrials
+  HON: Industrials
+  UPS: Industrials
+  BA: Industrials
+  RTX: Industrials
+  LIN: Materials
+  NEM: Materials
+  FCX: Materials
+  NEE: Utilities
+  DUK: Utilities
+  SO: Utilities
+  PLD: Real Estate
+  AMT: Real Estate
+  EQIX: Real Estate
+
+options: [SPY, QQQ, IWM, AAPL, NVDA, TSLA, MSFT, AMZN, META, AMD]
+news: [SPY, QQQ, AAPL, NVDA, MSFT]
+
+thresholds:
+  unusual_volume_ratio: 2.5
+  options_min_volume: 500
+  options_volume_to_oi: 2.0
+  options_expiries: 2
+
+finviz:  # used only with QF_FINVIZ_TOKEN (Finviz Elite export)
+  screens:
+    unusual_volume: "sh_relvol_o3,sh_avgvol_o500"
+    new_highs: "ta_highlow52w_nh,sh_avgvol_o500"

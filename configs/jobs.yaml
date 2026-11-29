@@ -60,3 +60,16 @@ jobs:
     expect_by: "10:00"
     steps:
       - {name: run, cmd: "run-daily --config configs/momentum.yaml"}
+
+  market-snapshot:            # SPEC-21 §21.1: the desk's data, after the US close and again before the open
+    enabled: false
+    schedule: {time: "17:15", tz: "America/New_York", days: daily}
+    expect_by: "18:00"
+    steps:
+      - {name: snapshot, cmd: "market-snapshot", retries: 2, timeout: 900}
+
+  status-check:               # SPEC-21 §21.3: provider and broker reachability for the Status page
+    enabled: false
+    schedule: {time: "06:00", tz: "America/New_York", days: daily}
+    steps:
+      - {name: check, cmd: "status-check", timeout: 300}

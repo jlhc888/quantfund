@@ -190,6 +190,17 @@ uv run quantfund status                                   # state, last decision
 ## Incident response (ML4T ch26)
 1. Acknowledge alert. 2. Secure: trip kill switch at the needed level. 3. Classify: **technical** (same inputs → different outputs: fix the bug) vs **statistical** (market changed / overfit: retrain/redesign/retire) vs **market** event. 4. Resume only when components healthy, data validated, root cause known; restart at reduced size or in shadow. 5. Overrides are logged (who/when/why), time-limited, reviewed.
 
+## Market desk and system status (SPEC-21)
+- `quantfund market-snapshot` fetches the desk's data (Yahoo Finance prices, news and option chains; Finviz Elite
+  screens with `QF_FINVIZ_TOKEN`) into `data_store/`. The dashboard only reads it. Coverage is in
+  `configs/market.yaml`; the watchlist (Desk page) is added automatically.
+- `quantfund status-check` makes one cheap request per configured provider and connects to each configured broker;
+  the Status page shows the result next to the passive view (configured, last success, freshness).
+- Jobs `market-snapshot` (17:15 ET daily) and `status-check` (06:00 ET) are in `configs/jobs.yaml`, disabled.
+- Dashboard pages: Desk (market), Overview (every strategy; click a row for its details), Strategies, Accounts (per
+  broker and combined, with rolling beta), Operations, Research, Status, Notes.
+- The fear and greed panel is our composite of six CNN-style components, not CNN's index.
+
 ## Real brokers (SPEC-20)
 - Add a venue to a strategy config:
   ```yaml

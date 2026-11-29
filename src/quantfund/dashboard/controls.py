@@ -268,3 +268,47 @@ class Notes:
                 elif ev == "note_reopened":
                     n["status"] = "open"
         return notes
+
+
+class Watchlist:
+    """Watchlist symbols on a hash-chained journal (SPEC-21 §21.6): watch_added / watch_removed, audited by name."""
+
+    def __init__(self, root: str | Path = "state/dashboard"):
+        self.path = Path(root) / "watchlist.jsonl"
+
+    @staticmethod
+    def _norm(symbol: str) -> str:
+        s = (symbol or "").strip().upper()
+        if not s or len(s) > 15 or not all(ch.isalnum() or ch in ".-^=" for ch in s):
+            raise ControlRefused(f"not a ticker: {symbol!r}")
+        return s
+
+    def add(self, symbol: str, by: str, note: str = "") -> str:
+        if not by.strip():
+            raise ControlRefused("adding to the watchlist needs your name")
+        s = self._norm(symbol)
+        if s not in self.symbols():
+            Journal(self.path).append("watch_added", symbol=s, by=by.strip(), note=note)
+        return s
+
+    def remove(self, symbol: str, by: str) -> None:
+        if not by.strip():
+            raise ControlRefused("removing from the watchlist needs your name")
+        s = self._norm(symbol)
+        if s in self.symbols():
+            Journal(self.path).append("watch_removed", symbol=s, by=by.strip())
+
+    def entries(self) -> dict[str, dict]:
+        from quantfund.dashboard.data import read_journal
+
+        out: dict[str, dict] = {}
+        for e in read_journal(self.path):
+            p = e["payload"]
+            if e["event"] == "watch_added":
+                out[p["symbol"]] = {"by": p["by"], "added": e["ts"][:10], "note": p.get("note", "")}
+            elif e["event"] == "watch_removed":
+                out.pop(p["symbol"], None)
+        return out
+
+    def symbols(self) -> list[str]:
+        return sorted(self.entries())

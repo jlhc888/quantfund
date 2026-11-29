@@ -185,7 +185,7 @@ src/quantfund/
   options/     bsm, iv, trees, montecarlo, book, forward, surface, cf, variance, greeks_harness
   dashboard/   data (read-only views), controls (audited), app (Streamlit)
   devtools/    leaklint, docgen
-  ops/         scheduled jobs (job-tick under launchd), backup, prune, raw dedupe
+  ops/         scheduled jobs (job-tick under launchd), backup, prune, raw dedupe, system status
   execution/venues/  broker adapters: shared VenueAdapter + IB, Alpaca, moomoo transports, fakes, reconciliation
   pipeline.py  composition root
   cli.py       `quantfund …` (27 commands)

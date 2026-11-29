@@ -1466,6 +1466,66 @@
    "target": "spec:SPEC-20"
   },
   {
+   "rel": "part_of",
+   "source": "ac:AC-21.1.1",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-21.1.2",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-21.1.3",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-21.1.4",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-21.2.1",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-21.2.2",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-21.3.1",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-21.3.2",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-21.4.1",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-21.5.1",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-21.6.1",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "part_of",
+   "source": "ac:AC-21.7.1",
+   "target": "spec:SPEC-21"
+  },
+  {
    "rel": "uses",
    "source": "cli:approve",
    "target": "module:quantfund.execution.broker"
@@ -1694,6 +1754,21 @@
    "rel": "uses",
    "source": "cli:lock",
    "target": "module:quantfund.research.lifecycle"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:market-snapshot",
+   "target": "module:quantfund.dashboard.controls"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:market-snapshot",
+   "target": "module:quantfund.data.market"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:market-snapshot",
+   "target": "module:quantfund.data.store"
   },
   {
    "rel": "uses",
@@ -1972,6 +2047,21 @@
   },
   {
    "rel": "uses",
+   "source": "cli:status-check",
+   "target": "module:quantfund.dashboard.data"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:status-check",
+   "target": "module:quantfund.ops.jobs"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:status-check",
+   "target": "module:quantfund.ops.status"
+  },
+  {
+   "rel": "uses",
    "source": "cli:tca",
    "target": "module:quantfund.execution.tca"
   },
@@ -1989,6 +2079,11 @@
    "rel": "uses",
    "source": "cli:venue-check",
    "target": "module:quantfund.execution.venues.base"
+  },
+  {
+   "rel": "uses",
+   "source": "cli:venue-check",
+   "target": "module:quantfund.ops.status"
   },
   {
    "rel": "uses",
@@ -2054,6 +2149,11 @@
    "rel": "describes",
    "source": "doc:README.md",
    "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:README.md",
+   "target": "spec:SPEC-21"
   },
   {
    "rel": "describes",
@@ -2167,6 +2267,11 @@
   },
   {
    "rel": "describes",
+   "source": "doc:docs/05_operations.md",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "describes",
    "source": "doc:docs/06_repo_survey.md",
    "target": "spec:SPEC-01"
   },
@@ -2274,6 +2379,11 @@
    "rel": "describes",
    "source": "doc:docs/07_improvement_plan.md",
    "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "describes",
+   "source": "doc:docs/07_improvement_plan.md",
+   "target": "spec:SPEC-21"
   },
   {
    "rel": "describes",
@@ -2753,6 +2863,16 @@
   {
    "rel": "imports",
    "source": "module:quantfund.cli",
+   "target": "module:quantfund.dashboard.controls"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
+   "target": "module:quantfund.dashboard.data"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
    "target": "module:quantfund.data"
   },
   {
@@ -2784,6 +2904,11 @@
    "rel": "imports",
    "source": "module:quantfund.cli",
    "target": "module:quantfund.data.edgar_ingest"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
+   "target": "module:quantfund.data.market"
   },
   {
    "rel": "imports",
@@ -2918,6 +3043,11 @@
   {
    "rel": "imports",
    "source": "module:quantfund.cli",
+   "target": "module:quantfund.ops.status"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.cli",
    "target": "module:quantfund.options"
   },
   {
@@ -3044,6 +3174,11 @@
    "rel": "implements",
    "source": "module:quantfund.cli",
    "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.cli",
+   "target": "spec:SPEC-21"
   },
   {
    "rel": "persists",
@@ -3258,7 +3393,22 @@
   {
    "rel": "imports",
    "source": "module:quantfund.dashboard.app",
+   "target": "module:quantfund.data.market"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.dashboard.app",
+   "target": "module:quantfund.features.market_mood"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.dashboard.app",
    "target": "module:quantfund.live.brief"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.dashboard.app",
+   "target": "module:quantfund.ops.status"
   },
   {
    "rel": "imports",
@@ -3291,6 +3441,16 @@
    "target": "spec:SPEC-19"
   },
   {
+   "rel": "implements",
+   "source": "module:quantfund.dashboard.app",
+   "target": "spec:SPEC-20"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.dashboard.app",
+   "target": "spec:SPEC-21"
+  },
+  {
    "rel": "persists",
    "source": "module:quantfund.dashboard.app",
    "target": "store:journal.jsonl"
@@ -3299,6 +3459,11 @@
    "rel": "persists",
    "source": "module:quantfund.dashboard.app",
    "target": "store:qualification.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.dashboard.app",
+   "target": "store:system_status.json"
   },
   {
    "rel": "in_layer",
@@ -3356,6 +3521,11 @@
    "target": "spec:SPEC-16"
   },
   {
+   "rel": "implements",
+   "source": "module:quantfund.dashboard.controls",
+   "target": "spec:SPEC-21"
+  },
+  {
    "rel": "persists",
    "source": "module:quantfund.dashboard.controls",
    "target": "store:control_audit.jsonl"
@@ -3379,6 +3549,11 @@
    "rel": "persists",
    "source": "module:quantfund.dashboard.controls",
    "target": "store:preferences.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.dashboard.controls",
+   "target": "store:watchlist.jsonl"
   },
   {
    "rel": "in_layer",
@@ -3431,6 +3606,11 @@
    "target": "spec:SPEC-19"
   },
   {
+   "rel": "implements",
+   "source": "module:quantfund.dashboard.data",
+   "target": "spec:SPEC-21"
+  },
+  {
    "rel": "persists",
    "source": "module:quantfund.dashboard.data",
    "target": "store:approvals.jsonl"
@@ -3469,6 +3649,11 @@
    "rel": "persists",
    "source": "module:quantfund.dashboard.data",
    "target": "store:manifest.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.dashboard.data",
+   "target": "store:meta.json"
   },
   {
    "rel": "persists",
@@ -3812,6 +3997,16 @@
   },
   {
    "rel": "in_layer",
+   "source": "module:quantfund.data.market",
+   "target": "layer:data"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.data.market",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "in_layer",
    "source": "module:quantfund.data.panel",
    "target": "layer:data"
   },
@@ -4106,6 +4301,11 @@
    "target": "spec:SPEC-20"
   },
   {
+   "rel": "implements",
+   "source": "module:quantfund.data.schema",
+   "target": "spec:SPEC-21"
+  },
+  {
    "rel": "persists",
    "source": "module:quantfund.data.schema",
    "target": "store:approvals.jsonl"
@@ -4208,7 +4408,22 @@
   {
    "rel": "persists",
    "source": "module:quantfund.data.schema",
+   "target": "store:system_status.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
    "target": "store:venue_instruments.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:venue_status.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.data.schema",
+   "target": "store:watchlist.jsonl"
   },
   {
    "rel": "in_layer",
@@ -4882,6 +5097,16 @@
   },
   {
    "rel": "in_layer",
+   "source": "module:quantfund.features.market_mood",
+   "target": "layer:features"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.features.market_mood",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "in_layer",
    "source": "module:quantfund.features.momentum",
    "target": "layer:features"
   },
@@ -5484,6 +5709,71 @@
    "rel": "persists",
    "source": "module:quantfund.ops.jobs",
    "target": "store:runs.jsonl"
+  },
+  {
+   "rel": "in_layer",
+   "source": "module:quantfund.ops.status",
+   "target": "layer:operator"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.ops.status",
+   "target": "module:quantfund.core.config"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.ops.status",
+   "target": "module:quantfund.core.notify"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.ops.status",
+   "target": "module:quantfund.core.persist"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.ops.status",
+   "target": "module:quantfund.data.providers"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.ops.status",
+   "target": "module:quantfund.data.providers.equibles"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.ops.status",
+   "target": "module:quantfund.data.providers.fmp"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.ops.status",
+   "target": "module:quantfund.execution.venues.factory"
+  },
+  {
+   "rel": "imports",
+   "source": "module:quantfund.ops.status",
+   "target": "module:quantfund.ops.jobs"
+  },
+  {
+   "rel": "implements",
+   "source": "module:quantfund.ops.status",
+   "target": "spec:SPEC-21"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.ops.status",
+   "target": "store:meta.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.ops.status",
+   "target": "store:system_status.json"
+  },
+  {
+   "rel": "persists",
+   "source": "module:quantfund.ops.status",
+   "target": "store:venue_status.json"
   },
   {
    "rel": "in_layer",
@@ -9444,6 +9734,116 @@
    "rel": "tests",
    "source": "test:test_spec20_venues",
    "target": "module:quantfund.research.ledger"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec21_desk",
+   "target": "ac:AC-21.1.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec21_desk",
+   "target": "ac:AC-21.1.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec21_desk",
+   "target": "ac:AC-21.1.3"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec21_desk",
+   "target": "ac:AC-21.1.4"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec21_desk",
+   "target": "ac:AC-21.2.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec21_desk",
+   "target": "ac:AC-21.2.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec21_desk",
+   "target": "ac:AC-21.3.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec21_desk",
+   "target": "ac:AC-21.3.2"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec21_desk",
+   "target": "ac:AC-21.4.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec21_desk",
+   "target": "ac:AC-21.5.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec21_desk",
+   "target": "ac:AC-21.6.1"
+  },
+  {
+   "rel": "verifies",
+   "source": "test:test_spec21_desk",
+   "target": "ac:AC-21.7.1"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec21_desk",
+   "target": "module:quantfund.core.persist"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec21_desk",
+   "target": "module:quantfund.dashboard"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec21_desk",
+   "target": "module:quantfund.dashboard.app"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec21_desk",
+   "target": "module:quantfund.dashboard.controls"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec21_desk",
+   "target": "module:quantfund.dashboard.data"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec21_desk",
+   "target": "module:quantfund.data.market"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec21_desk",
+   "target": "module:quantfund.data.store"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec21_desk",
+   "target": "module:quantfund.features.market_mood"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec21_desk",
+   "target": "module:quantfund.ops"
+  },
+  {
+   "rel": "tests",
+   "source": "test:test_spec21_desk",
+   "target": "module:quantfund.ops.status"
   }
  ],
  "nodes": [
@@ -11206,6 +11606,78 @@
    "spec": "SPEC-20"
   },
   {
+   "id": "ac:AC-21.1.1",
+   "kind": "ac",
+   "label": "AC-21.1.1",
+   "spec": "SPEC-21"
+  },
+  {
+   "id": "ac:AC-21.1.2",
+   "kind": "ac",
+   "label": "AC-21.1.2",
+   "spec": "SPEC-21"
+  },
+  {
+   "id": "ac:AC-21.1.3",
+   "kind": "ac",
+   "label": "AC-21.1.3",
+   "spec": "SPEC-21"
+  },
+  {
+   "id": "ac:AC-21.1.4",
+   "kind": "ac",
+   "label": "AC-21.1.4",
+   "spec": "SPEC-21"
+  },
+  {
+   "id": "ac:AC-21.2.1",
+   "kind": "ac",
+   "label": "AC-21.2.1",
+   "spec": "SPEC-21"
+  },
+  {
+   "id": "ac:AC-21.2.2",
+   "kind": "ac",
+   "label": "AC-21.2.2",
+   "spec": "SPEC-21"
+  },
+  {
+   "id": "ac:AC-21.3.1",
+   "kind": "ac",
+   "label": "AC-21.3.1",
+   "spec": "SPEC-21"
+  },
+  {
+   "id": "ac:AC-21.3.2",
+   "kind": "ac",
+   "label": "AC-21.3.2",
+   "spec": "SPEC-21"
+  },
+  {
+   "id": "ac:AC-21.4.1",
+   "kind": "ac",
+   "label": "AC-21.4.1",
+   "spec": "SPEC-21"
+  },
+  {
+   "id": "ac:AC-21.5.1",
+   "kind": "ac",
+   "label": "AC-21.5.1",
+   "spec": "SPEC-21"
+  },
+  {
+   "id": "ac:AC-21.6.1",
+   "kind": "ac",
+   "label": "AC-21.6.1",
+   "spec": "SPEC-21"
+  },
+  {
+   "id": "ac:AC-21.7.1",
+   "kind": "ac",
+   "label": "AC-21.7.1",
+   "spec": "SPEC-21"
+  },
+  {
    "doc": "Grant an expiring approval for the current config hash (SPEC-08 \u00a708.4)",
    "id": "cli:approve",
    "kind": "cli",
@@ -11338,6 +11810,12 @@
    "label": "quantfund lock"
   },
   {
+   "doc": "Fetch the market desk's data (prices, news, unusual volume and options, Finviz screens) into the store (SPEC-21 \u00a721.1)",
+   "id": "cli:market-snapshot",
+   "kind": "cli",
+   "label": "quantfund market-snapshot"
+  },
+  {
    "doc": "Send a test message on every configured channel (QF_NOTIFY, QF_NOTIFY_WEBHOOK)",
    "id": "cli:notify-test",
    "kind": "cli",
@@ -11462,6 +11940,12 @@
    "id": "cli:status",
    "kind": "cli",
    "label": "quantfund status"
+  },
+  {
+   "doc": "One cheap request per configured data provider and a connection check per configured broker; results go to state/system_status.json for the Status page (SPEC-21 \u00a721.3)",
+   "id": "cli:status-check",
+   "kind": "cli",
+   "label": "quantfund status-check"
   },
   {
    "doc": "Implementation shortfall per fill: overnight gap vs execution cost vs commission; impact re-estimate",
@@ -11894,6 +12378,8 @@
     "def production_rollback",
     "def production_show",
     "def venue_check",
+    "def market_snapshot",
+    "def status_check",
     "def venue_qualify",
     "def venue_reconcile",
     "def job_run",
@@ -11911,7 +12397,7 @@
    "kind": "module",
    "label": "quantfund.cli",
    "layer": "operator",
-   "loc": 1122,
+   "loc": 1167,
    "path": "quantfund/cli.py"
   },
   {
@@ -12081,6 +12567,9 @@
     "def runs_tab",
     "def jobs_tab",
     "def production_tab",
+    "def page_desk",
+    "def page_status",
+    "def page_overview",
     "def page_accounts",
     "def page_research",
     "def page_operations",
@@ -12095,7 +12584,7 @@
    "kind": "module",
    "label": "quantfund.dashboard.app",
    "layer": "operator",
-   "loc": 967,
+   "loc": 1310,
    "path": "quantfund/dashboard/app.py"
   },
   {
@@ -12110,14 +12599,15 @@
     "def dry_run_preview",
     "class Preferences",
     "def filter_items",
-    "class Notes"
+    "class Notes",
+    "class Watchlist"
    ],
    "doc": "Control panel actions, preferences and notes (SPEC-16 \u00a716.2).",
    "id": "module:quantfund.dashboard.controls",
    "kind": "module",
    "label": "quantfund.dashboard.controls",
    "layer": "operator",
-   "loc": 270,
+   "loc": 314,
    "path": "quantfund/dashboard/controls.py"
   },
   {
@@ -12153,14 +12643,23 @@
     "def runs_frame",
     "def run_snapshot",
     "def jobs_status",
-    "def job_log"
+    "def job_log",
+    "def store_latest",
+    "def market_close",
+    "def perf_table",
+    "def heatmap_frame",
+    "def smart_money",
+    "def rolling_beta",
+    "def equity_metrics",
+    "def account_overview",
+    "def strategy_overview"
    ],
    "doc": "Read-only data layer for the dashboard (SPEC-16 \u00a716.1). No Streamlit import: every view is a plain function.",
    "id": "module:quantfund.dashboard.data",
    "kind": "module",
    "label": "quantfund.dashboard.data",
    "layer": "operator",
-   "loc": 508,
+   "loc": 666,
    "path": "quantfund/dashboard/data.py"
   },
   {
@@ -12362,6 +12861,25 @@
   },
   {
    "api": [
+    "class MarketConfig",
+    "class YahooSources",
+    "def finviz_export",
+    "def unusual_volume",
+    "def unusual_options",
+    "def parse_news",
+    "def merge_news",
+    "def snapshot"
+   ],
+   "doc": "Market snapshot for the desk (SPEC-21 \u00a721.1): prices, news, unusual volume, unusual options, Finviz screens.",
+   "id": "module:quantfund.data.market",
+   "kind": "module",
+   "label": "quantfund.data.market",
+   "layer": "data",
+   "loc": 239,
+   "path": "quantfund/data/market.py"
+  },
+  {
+   "api": [
     "class Panel",
     "def log_returns_wide"
    ],
@@ -12499,7 +13017,7 @@
    "kind": "module",
    "label": "quantfund.data.schema",
    "layer": "data",
-   "loc": 397,
+   "loc": 443,
    "path": "quantfund/data/schema.py"
   },
   {
@@ -12984,6 +13502,21 @@
   },
   {
    "api": [
+    "def band",
+    "def rolling_percentile",
+    "def raw_components",
+    "def fear_greed"
+   ],
+   "doc": "Fear and greed composite (SPEC-21 \u00a721.2), built the way CNN describes its index, from public market data.",
+   "id": "module:quantfund.features.market_mood",
+   "kind": "module",
+   "label": "quantfund.features.market_mood",
+   "layer": "features",
+   "loc": 84,
+   "path": "quantfund/features/market_mood.py"
+  },
+  {
+   "api": [
     "def momentum",
     "def vol_scaled_momentum",
     "def reversal_z",
@@ -13337,6 +13870,26 @@
    "layer": "operator",
    "loc": 368,
    "path": "quantfund/ops/jobs.py"
+  },
+  {
+   "api": [
+    "class Provider",
+    "def env_names",
+    "def store_freshness",
+    "def provider_rows",
+    "def broker_rows",
+    "def write_venue_status",
+    "def run_checks",
+    "def read_checks",
+    "def default_probes"
+   ],
+   "doc": "System status (SPEC-21 \u00a721.3): data providers, news and brokers.",
+   "id": "module:quantfund.ops.status",
+   "kind": "module",
+   "label": "quantfund.ops.status",
+   "layer": "operator",
+   "loc": 254,
+   "path": "quantfund/ops/status.py"
   },
   {
    "api": [],
@@ -14253,6 +14806,13 @@
    "status": "implemented against in-process fake venues; not yet run against a real account (20e's paper runs and"
   },
   {
+   "id": "spec:SPEC-21",
+   "kind": "spec",
+   "label": "SPEC-21 Market desk, system status, broker accounts and strategy overview",
+   "path": "docs/specs/SPEC-21-market-desk.md",
+   "status": "implemented (`data/market.py`, `features/market_mood.py`, `ops/status.py`, `dashboard/` pages Desk,"
+  },
+  {
    "doc": "Out-of-band stop sentinel: while the file exists no run starts. Its text says who and why.",
    "id": "store:HALT",
    "kind": "store",
@@ -14341,6 +14901,14 @@
    "path": "data_store/fails_to_deliver/v=<n>/data.parquet"
   },
   {
+   "doc": "Rows of the configured Finviz Elite export screens (only with QF_FINVIZ_TOKEN); columns as Finviz exports them, plus the screen name.",
+   "id": "store:finviz_screen",
+   "kind": "store",
+   "kind_detail": "store",
+   "label": "finviz_screen",
+   "path": "data_store/finviz_screen/v=<n>/"
+  },
+  {
    "doc": "Insider transactions (Form 4), one row per transaction.",
    "id": "store:form4",
    "kind": "store",
@@ -14411,6 +14979,22 @@
    "kind_detail": "research",
    "label": "manifest.json",
    "path": "research/artifacts/<kind>/<name>/<hash>/manifest.json"
+  },
+  {
+   "doc": "Headlines for the desk; one row per story, with the feeds that carried it.",
+   "id": "store:market_news",
+   "kind": "store",
+   "kind_detail": "store",
+   "label": "market_news",
+   "path": "data_store/market_news/v=<n>/"
+  },
+  {
+   "doc": "Market desk prices (SPEC-21): two years of daily close and volume for indices, sector ETFs, world indices, macro proxies, the scan universe and the watchlist. Not point-in-time research data: a display snapshot from Yahoo Finance.",
+   "id": "store:market_prices",
+   "kind": "store",
+   "kind_detail": "store",
+   "label": "market_prices",
+   "path": "data_store/market_prices/v=<n>/"
   },
   {
    "doc": "",
@@ -14549,12 +15133,52 @@
    "path": "data_store/short_interest/v=<n>/data.parquet"
   },
   {
+   "doc": "The last active status check: one result per provider and broker, with latency and a redacted error.",
+   "id": "store:system_status.json",
+   "kind": "store",
+   "kind_detail": "state",
+   "label": "system_status.json",
+   "path": "state/system_status.json"
+  },
+  {
+   "doc": "Option contracts (nearest two expiries) with volume of at least 500 and at least twice open interest, by notional: positions opened that day.",
+   "id": "store:unusual_options",
+   "kind": "store",
+   "kind_detail": "store",
+   "label": "unusual_options",
+   "path": "data_store/unusual_options/v=<n>/"
+  },
+  {
+   "doc": "Scan symbols whose last volume is at least 2.5 times their prior 20-day average.",
+   "id": "store:unusual_volume",
+   "kind": "store",
+   "kind_detail": "store",
+   "label": "unusual_volume",
+   "path": "data_store/unusual_volume/v=<n>/"
+  },
+  {
    "doc": "Our symbols mapped to each broker's instrument ids (IB conId, Alpaca asset_id, moomoo code), qualified once: exactly one US stock or ETF in USD with multiplier 1. Positions are keyed by these ids; an unmapped position is a reconciliation break.",
    "id": "store:venue_instruments.json",
    "kind": "store",
    "kind_detail": "state",
    "label": "venue_instruments.json",
    "path": "state/<strategy>/venue_instruments.json"
+  },
+  {
+   "doc": "The last broker connection check for an account.",
+   "id": "store:venue_status.json",
+   "kind": "store",
+   "kind_detail": "state",
+   "label": "venue_status.json",
+   "path": "state/<strategy>/venue_status.json"
+  },
+  {
+   "doc": "Watchlist on a hash-chained journal: watch_added / watch_removed, each with who did it.",
+   "id": "store:watchlist.jsonl",
+   "kind": "store",
+   "kind_detail": "state",
+   "label": "watchlist.jsonl",
+   "path": "state/dashboard/watchlist.jsonl"
   },
   {
    "id": "test:test_docs_generated",
@@ -14758,6 +15382,13 @@
    "label": "test_spec20_venues",
    "n_tests": 31,
    "path": "tests/test_spec20_venues.py"
+  },
+  {
+   "id": "test:test_spec21_desk",
+   "kind": "test",
+   "label": "test_spec21_desk",
+   "n_tests": 13,
+   "path": "tests/test_spec21_desk.py"
   }
  ]
 }

@@ -24,6 +24,9 @@ ROOT = Path(os.environ.get("QF_DASHBOARD_ROOT", "."))
 CONFIGS_DIR = ROOT / "configs"
 DASH_DIR = ROOT / "state" / "dashboard"
 RUNS_DIR = ROOT / "runs"
+STORE_DIR = ROOT / "data_store"
+MARKET_CFG = ROOT / "configs" / "market.yaml"
+PAGES: dict = {}
 ACCENT, BENCH_C, UP, DOWN, WARN = "#7c3aed", "#94a3b8", "#16a34a", "#dc2626", "#d97706"
 SEV_COLOR = {"ACT": DOWN, "WATCH": WARN, "INFO": "#0284c7", "OK": UP}
 
@@ -129,6 +132,8 @@ def sidebar() -> None:
     with st.sidebar:
         st.markdown("#### Strategy workspace")
         names = list(cs)
+        if (pending := st.session_state.pop("_pending_strategy", None)) in names:
+            st.session_state["strategy"] = pending  # set before the selectbox exists (Overview row click)
         cur = st.session_state.get("strategy") or default_config(cs)
         st.selectbox("Config", names, index=names.index(cur) if cur in names else 0, key="strategy")
         cfg = D.FundConfig.load(cs[st.session_state["strategy"]])
@@ -553,9 +558,343 @@ def production_tab(cfg) -> None:
                "`quantfund production-promote`, `quantfund production-rollback`, `quantfund production-show`.")
 
 
+# ------------------------------------------------------------------ desk, status, overview (SPEC-21)
+def _finviz(sym: str) -> str:
+    return f"https://finviz.com/quote.ashx?t={sym.replace('^', '')}"
+
+
+def _snapshot_caption(meta: dict, what: str) -> None:
+    if not meta:
+        st.caption(f"No {what} yet. Fetch it with `quantfund market-snapshot`.")
+        return
+    when = meta.get("fetched_at") or meta.get("created_at", "")
+    age = (datetime.now(UTC) - datetime.fromisoformat(when)).total_seconds() / 3600 if when else None
+    stale = " · [stale]" if age is not None and age > 36 else ""
+    errs = len(meta.get("errors") or [])
+    st.caption(f"{meta.get('source', '?')} · snapshot {when[:16].replace('T', ' ')} UTC"
+               + (f" · {age:.0f} h old" if age is not None else "") + stale
+               + (f" · {errs} symbol error(s)" if errs else ""))
+
+
+def _pct_style(df: pd.DataFrame, cols: list[str]):
+    cols = [c for c in cols if c in df]
+    return (df.style.format({c: "{:+.2%}" for c in cols} | {"last": "{:,.2f}"}, na_rep="—")
+            .map(lambda x: f"color: {UP if x > 0 else DOWN}" if isinstance(x, float) and x == x and x != 0 else "",
+                 subset=cols))
+
+
+def page_desk() -> None:
+    from quantfund.data.market import MarketConfig
+    from quantfund.features.market_mood import COMPONENTS, fear_greed
+
+    header("Market desk", "Indices, sentiment, sectors, international markets, flows and news · from the latest "
+                          "`market-snapshot`")
+    mc = MarketConfig.load(MARKET_CFG) if MARKET_CFG.exists() else MarketConfig()
+    close = D.market_close(STORE_DIR)
+    _, pmeta = D.store_latest(STORE_DIR, "market_prices")
+    _snapshot_caption(pmeta, "market prices")
+    wl = C.Watchlist(DASH_DIR)
+
+    l, r = st.columns([2, 3])
+    with l, st.container(border=True):
+        st.subheader("Fear and greed (composite)")
+        fg = fear_greed(close, list(mc.scan)) if not close.empty else {"score": float("nan"), "band": "Unavailable",
+                                                                         "components": {}, "history": pd.Series(dtype=float),
+                                                                         "missing": list(COMPONENTS)}
+        if fg["score"] == fg["score"]:
+            tone = DOWN if fg["score"] < 45 else (UP if fg["score"] > 55 else BENCH_C)
+            st.markdown(f"<b style='color:{tone}'>{fg['band']} · {fg['score']:.0f} / 100</b>", unsafe_allow_html=True)
+            fig = go.Figure(go.Indicator(mode="gauge+number", value=fg["score"], number=dict(valueformat=".0f"),
+                                         gauge=dict(axis=dict(range=[0, 100]), bar=dict(color=ACCENT),
+                                                    steps=[dict(range=[0, 25], color="rgba(220,38,38,.35)"),
+                                                           dict(range=[25, 45], color="rgba(217,119,6,.30)"),
+                                                           dict(range=[45, 55], color="rgba(148,163,184,.30)"),
+                                                           dict(range=[55, 75], color="rgba(22,163,74,.25)"),
+                                                           dict(range=[75, 100], color="rgba(22,163,74,.45)")])))
+            st.plotly_chart(fig_layout(fig, 220), width="stretch")
+            comp = pd.DataFrame({"component": list(fg["components"]), "score": list(fg["components"].values())})
+            comp["measure"] = comp["component"].map(COMPONENTS)
+            st.dataframe(comp.style.format({"score": "{:.0f}"}), hide_index=True, width="stretch")
+            st.caption("Our composite of six CNN-style components, each a percentile of its own last year; "
+                       "the put/call ratio is omitted (no data). Not CNN's index.")
+        else:
+            st.info("Needs a market snapshot with S&P 500, VIX, RSP, HYG, IEF and TLT prices.")
+    with r, st.container(border=True):
+        st.subheader("US markets")
+        t = D.perf_table(close, {**mc.indices, **mc.macro})
+        if len(t):
+            st.dataframe(_pct_style(t.drop(columns=["as_of"]), ["1D", "1W", "1M", "3M", "YTD", "1Y"]),
+                         hide_index=True, width="stretch", height=min(460, 38 + 35 * len(t)))
+        else:
+            st.caption("No prices yet.")
+
+    with st.container(border=True):
+        st.subheader("Heatmap")
+        hm = D.heatmap_frame(close, {**mc.scan, **{s: "Watchlist" for s in wl.symbols() if s not in mc.scan}})
+        if len(hm):
+            period = st.segmented_control("Period", ["1D", "1M"], default="1D", key="hm_period") or "1D"
+            hm = hm.dropna(subset=[period])
+            sec_avg = hm.groupby("sector")[period].mean()
+            sec_n = hm.groupby("sector").size()
+            ids = [f"s:{x}" for x in sec_avg.index] + [f"t:{x}" for x in hm["symbol"]]
+            labels = list(sec_avg.index) + list(hm["symbol"])
+            parents = [""] * len(sec_avg) + [f"s:{x}" for x in hm["sector"]]
+            vals = list(sec_n.values.astype(float)) + [1.0] * len(hm)
+            chg = list(sec_avg.values * 100) + list(hm[period].values * 100)
+            lim = max(1.0, float(pd.Series(chg).abs().quantile(0.95)))
+            fig = go.Figure(go.Treemap(ids=ids, labels=labels, parents=parents, values=vals, branchvalues="total",
+                                       customdata=chg, marker=dict(colors=chg, colorscale="RdYlGn", cmid=0,
+                                                                   cmin=-lim, cmax=lim),
+                                       texttemplate="%{label}<br>%{customdata:+.1f}%",
+                                       hovertemplate="%{label}: %{customdata:+.2f}%<extra></extra>"))
+            fig.update_traces(root_color="rgba(0,0,0,0)")
+            st.plotly_chart(fig_layout(fig, 460, margin=dict(l=0, r=0, t=10, b=0)), width="stretch")
+            sec = D.perf_table(close, mc.sectors)
+            if len(sec):
+                sec = sec.sort_values(period)
+                fig = go.Figure(go.Bar(x=sec[period], y=sec["name"], orientation="h",
+                                       marker_color=[UP if v > 0 else DOWN for v in sec[period]]))
+                fig.update_xaxes(tickformat=".1%")
+                st.plotly_chart(fig_layout(fig, 340, hovermode="closest", showlegend=False), width="stretch")
+                st.caption(f"Sector ETFs, {period} return")
+        else:
+            st.caption("No scan prices yet.")
+
+    with st.container(border=True):
+        st.subheader("International markets")
+        it = D.perf_table(close, mc.international)
+        if len(it):
+            st.dataframe(_pct_style(it.drop(columns=["as_of"]), ["1D", "1W", "1M", "3M", "YTD", "1Y"]),
+                         hide_index=True, width="stretch", height=min(560, 38 + 35 * len(it)))
+            st.caption("Local-currency index levels; each market on its own trading calendar.")
+        else:
+            st.caption("No international prices yet.")
+
+    a, b = st.columns(2)
+    with a, st.container(border=True):
+        st.subheader("Unusual volume")
+        uv, um = D.store_latest(STORE_DIR, "unusual_volume")
+        if len(uv):
+            uv = uv.assign(finviz=uv["symbol"].map(_finviz))
+            st.dataframe(uv[["symbol", "sector", "ratio", "return", "volume", "finviz"]].style.format(
+                {"ratio": "{:.1f}×", "return": "{:+.2%}", "volume": "{:,.0f}"}), hide_index=True, width="stretch",
+                column_config={"finviz": st.column_config.LinkColumn("Finviz", display_text="open")})
+        else:
+            st.caption("None flagged in the last snapshot." if um else "No snapshot yet.")
+        st.caption("Last volume ≥ 2.5× its 20-day average")
+    with b, st.container(border=True):
+        st.subheader("New unusual options positions")
+        uo, om = D.store_latest(STORE_DIR, "unusual_options")
+        if len(uo):
+            st.dataframe(uo.head(25)[["symbol", "type", "strike", "expiry", "volume", "open_interest", "vol_oi",
+                                      "notional", "iv"]].style.format(
+                {"strike": "{:,.1f}", "volume": "{:,.0f}", "open_interest": "{:,.0f}", "vol_oi": "{:.1f}×",
+                 "notional": "${:,.0f}", "iv": "{:.0%}"}, na_rep="—"), hide_index=True, width="stretch")
+        else:
+            st.caption("None flagged in the last snapshot." if om else "No snapshot yet.")
+        st.caption("Volume ≥ 500 and ≥ 2× open interest (positions opened today), nearest two expiries, by notional")
+
+    with st.container(border=True):
+        st.subheader("Breaking news")
+        news, nm = D.store_latest(STORE_DIR, "market_news")
+        _snapshot_caption(nm, "news")
+        for _, n in news.head(20).iterrows():
+            when = pd.Timestamp(n["time"]).strftime("%b %d %H:%M") if pd.notna(n["time"]) else ""
+            st.markdown(f"- [{html.escape(str(n['title']))}]({n['link']}) · {html.escape(str(n['publisher']))} · "
+                        f"{when} UTC · via `{n['tickers']}` feed")
+
+    with st.container(border=True):
+        st.subheader("Smart money")
+        sm = D.smart_money(STORE_DIR)
+        tabs = st.tabs(["Insider buys", "Congress", "13D/G", "13F"])
+        for tab, key, how in zip(tabs, ("insider_buys", "congress", "13d_13g", "13f"),
+                                 ("quantfund provider-fetch --dataset insiders or edgar-fetch --kind form4",
+                                  "quantfund congress-fetch --year <year>",
+                                  "quantfund provider-fetch --provider equibles --dataset beneficial_ownership",
+                                  "quantfund edgar-fetch --kind 13f")):
+            with tab:
+                df = sm.get(key)
+                if df is not None and len(df):
+                    st.dataframe(df, hide_index=True, width="stretch")
+                else:
+                    st.caption(f"No data yet: `{how}`")
+
+    fz, fm = D.store_latest(STORE_DIR, "finviz_screen")
+    if fm:
+        with st.container(border=True):
+            st.subheader("Finviz screens")
+            for name in fz["screen"].unique() if len(fz) else []:
+                st.markdown(f"**{name}**")
+                st.dataframe(fz[fz["screen"] == name].drop(columns=["screen"]), hide_index=True, width="stretch")
+
+    with st.container(border=True):
+        st.subheader("Watchlist")
+        syms = wl.symbols()
+        if syms:
+            t = D.perf_table(close, {s: wl.entries()[s]["by"] for s in syms})
+            flags_v = set(D.store_latest(STORE_DIR, "unusual_volume")[0].get("symbol", pd.Series(dtype=str)))
+            flags_o = set(D.store_latest(STORE_DIR, "unusual_options")[0].get("symbol", pd.Series(dtype=str)))
+            base = pd.DataFrame({"symbol": syms})
+            t = base.merge(t, on="symbol", how="left") if len(t) else base
+            t["unusual"] = t["symbol"].map(lambda x: " ".join(f for f, s_ in (("volume", flags_v), ("options", flags_o))
+                                                               if x in s_))
+            t["finviz"] = t["symbol"].map(_finviz)
+            cols = [c for c in ("symbol", "last", "1D", "1M", "YTD", "unusual", "finviz") if c in t]
+            st.dataframe(_pct_style(t[cols], ["1D", "1M", "YTD"]), hide_index=True, width="stretch",
+                         column_config={"finviz": st.column_config.LinkColumn("Finviz", display_text="open")})
+            st.caption("New symbols get prices at the next `market-snapshot`.")
+        else:
+            st.caption("Empty. Add a ticker below.")
+        c1, c2, c3 = st.columns([2, 1, 1])
+        sym = c1.text_input("Ticker", key="wl_sym", placeholder="NVDA", label_visibility="collapsed")
+        if c2.button("Add", width="stretch", key="wl_add"):
+            if _need_operator():
+                try:
+                    wl.add(sym, operator())
+                    st.rerun()
+                except C.ControlRefused as e:
+                    st.error(str(e))
+        if c3.button("Remove", width="stretch", key="wl_rm"):
+            if _need_operator():
+                try:
+                    wl.remove(sym, operator())
+                    st.rerun()
+                except C.ControlRefused as e:
+                    st.error(str(e))
+
+
+def page_status() -> None:
+    from quantfund.ops.status import broker_rows, provider_rows, read_checks
+
+    header("System status", "Data providers, news and brokers · passive view from files, plus the last "
+                            "`status-check`")
+    tone = {"ok": UP, "stale": WARN, "never fetched": BENCH_C, "not configured": BENCH_C, "failing": DOWN,
+            "never checked": BENCH_C, "built-in": BENCH_C}
+    prov = pd.DataFrame(provider_rows(STORE_DIR, ROOT))
+    prov = prov.astype(object).where(prov.notna(), "—")
+    with st.container(border=True):
+        st.subheader("Data providers and news")
+        bad = prov[prov["state"].isin(["stale"])]
+        if len(bad):
+            st.warning("Stale: " + ", ".join(bad["provider"]))
+        show = prov[["provider", "state", "configured", "needs", "last_success", "age_hours", "datasets", "purpose"]]
+        st.dataframe(show.style.map(lambda v: f"color: {tone.get(v, '')}", subset=["state"]), hide_index=True,
+                     width="stretch")
+        st.caption("Configured = the variable is set (values are never shown) · last success = newest store version "
+                   "written from that source")
+    with st.container(border=True):
+        st.subheader("Last active check")
+        chk = read_checks(ROOT / "state" / "system_status.json")
+        if chk.get("results"):
+            st.caption(f"`quantfund status-check` at {str(chk['checked_at'])[:16].replace('T', ' ')} UTC")
+            st.dataframe(pd.DataFrame(chk["results"]).style.map(
+                lambda v: f"color: {UP if v else DOWN}" if isinstance(v, bool) else "", subset=["ok"]),
+                hide_index=True, width="stretch")
+        else:
+            st.caption("No active check yet: `quantfund status-check` (also a scheduled job).")
+    with st.container(border=True):
+        st.subheader("Brokers")
+        br = pd.DataFrame(broker_rows(configs()))
+        br = br.astype(object).where(br.notna(), "—")
+        st.dataframe(br.style.map(lambda v: f"color: {tone.get(v, '')}", subset=["state"]), hide_index=True,
+                     width="stretch")
+        st.caption("Real brokers come from `execution.venue` in a config (SPEC-20); checks are written by "
+                   "`venue-check` and `status-check`.")
+    l, r = st.columns(2)
+    with l, st.container(border=True):
+        st.subheader("Scheduled jobs")
+        js = D.jobs_status(ROOT)
+        if js["error"]:
+            st.caption(js["error"])
+        else:
+            st.dataframe(pd.DataFrame([{k: v for k, v in x.items() if k in ("job", "enabled", "status", "last_run",
+                                                                            "stale")} for x in js["jobs"]]),
+                         hide_index=True, width="stretch")
+    with r, st.container(border=True):
+        st.subheader("Safety latches")
+        rows = []
+        for sd, (name, cfg) in D.unique_accounts(configs()).items():
+            a = D.account_summary(cfg)
+            rows.append({"account": sd, "kill switch": a["kill"]["level_name"], "HALT": bool(a["halt"]),
+                         "approval": (a["approval"] or {}).get("stage", "none"), "errors": len(a["errors"])})
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+
+
+def page_overview() -> None:
+    header("Strategies overview", "Every strategy: live, paper and backtest · select a row for its details")
+    ov = D.strategy_overview(configs(), RUNS_DIR)
+    if ov.empty:
+        st.info("No strategy configs found.")
+        return
+    counts = ov["stage"].value_counts()
+    c = st.columns(3)
+    for col, stage in zip(c, ("live", "paper", "backtest")):
+        col.metric(stage.title(), int(counts.get(stage, 0)))
+    fmt = {"nav": "{:,.0f}", "return": "{:+.2%}", "sharpe": "{:.2f}", "max_dd": "{:.2%}",
+           "backtest_sharpe": "{:.2f}", "backtest_cagr": "{:+.2%}", "backtest_max_dd": "{:.2%}"}
+    shown = ov.copy()
+    for c, f in fmt.items():  # formatted as text so empty cells read "—" (Streamlit ignores na_rep on Styler)
+        shown[c] = [f.format(v) if pd.notna(v) else "—" for v in ov[c]]
+    sel = st.dataframe(shown, hide_index=True, width="stretch",
+                       on_select="rerun", selection_mode="single-row",
+                       key=f"ov_sel_{st.session_state.get('_ov_nonce', 0)}")
+    st.caption("nav, return, sharpe and max_dd come from the account's journal (live or paper); the backtest_ columns "
+               "come from the strategy's latest run bundle. A backtest is not a track record.")
+    rows = (sel.selection.rows if sel is not None and hasattr(sel, "selection") else [])
+    if rows:
+        st.session_state["_pending_strategy"] = ov.iloc[rows[0]]["config"]  # applied by the sidebar next run
+        st.session_state["_ov_nonce"] = st.session_state.get("_ov_nonce", 0) + 1  # coming back starts unselected
+        if "strategies" in PAGES:
+            st.switch_page(PAGES["strategies"])
+
+
 # ------------------------------------------------------------------ accounts
 def page_accounts() -> None:
-    header("Accounts", "Account evidence from each state directory's journal · read-only")
+    header("Accounts", "Each broker account and all of them together · from each account's journal · read-only")
+    close = D.market_close(STORE_DIR)
+    ao = D.account_overview(configs(), close["SPY"] if "SPY" in close else None)
+    with st.container(border=True):
+        st.subheader("By broker")
+        rows = ao["rows"]
+        if len(rows):
+            cm = ao["combined_metrics"]
+            cols = ["account", "broker", "mode", "nav", "gain", "return", "sharpe", "max_dd", "current_dd", "sessions"]
+            tbl = rows[[c for c in cols if c in rows]]
+            if cm:
+                tbl = pd.concat([tbl, pd.DataFrame([{"account": "all accounts", "broker": "", "mode": "", **cm}])[
+                    [c for c in cols if c in tbl]]], ignore_index=True)
+            st.dataframe(tbl.style.format({"nav": "{:,.0f}", "gain": "{:+,.0f}", "return": "{:+.2%}",
+                                           "sharpe": "{:.2f}", "max_dd": "{:.2%}", "current_dd": "{:.2%}"},
+                                          na_rep="—"), hide_index=True, width="stretch")
+        eqs = {k: v for k, v in ao["equity"].items() if len(v)}
+        if eqs:
+            t1, t2, t3 = st.tabs(["Equity", "Drawdown", "Portfolio beta (63 sessions)"])
+            with t1:
+                fig = go.Figure()
+                for k, e in eqs.items():
+                    fig.add_scatter(x=e.index, y=e, name=k, mode="lines")
+                if len(ao["combined"]) and len(eqs) > 1:
+                    fig.add_scatter(x=ao["combined"].index, y=ao["combined"], name="all accounts",
+                                    line=dict(color=ACCENT, width=3))
+                st.plotly_chart(fig_layout(fig, 320), width="stretch")
+            with t2:
+                fig = go.Figure()
+                for k, e in eqs.items():
+                    fig.add_scatter(x=e.index, y=e / e.cummax() - 1, name=k, mode="lines")
+                fig.update_yaxes(tickformat=".0%")
+                st.plotly_chart(fig_layout(fig, 300), width="stretch")
+            with t3:
+                if ao["beta"]:
+                    fig = go.Figure()
+                    for k, b in ao["beta"].items():
+                        fig.add_scatter(x=b.index, y=b, name=k, mode="lines")
+                    fig.add_hline(y=0, line_color=BENCH_C, line_dash="dot")
+                    st.plotly_chart(fig_layout(fig, 300), width="stretch")
+                    st.caption("Rolling 63-session beta of daily NAV returns to SPY")
+                else:
+                    st.caption("Needs SPY in the market snapshot and at least 20 sessions of account history.")
+        else:
+            st.caption("No completed runs yet in any account.")
     accts = D.unique_accounts(configs())
     rows, summaries = [], {}
     for sd, (name, cfg) in accts.items():
@@ -954,11 +1293,15 @@ def main() -> None:
         st.error(f"No strategy configs found in {CONFIGS_DIR.resolve()}")
         return
     sidebar()
-    pages = [st.Page(page_strategies, title="Strategies", url_path="strategies", default=True),
-             st.Page(page_accounts, title="Accounts", url_path="accounts"),
-             st.Page(page_operations, title="Operations", url_path="operations"),
-             st.Page(page_research, title="Research", url_path="research"),
-             st.Page(page_notes, title="Notes", url_path="notes")]
+    PAGES.update(desk=st.Page(page_desk, title="Desk", url_path="desk", default=True),
+                 overview=st.Page(page_overview, title="Overview", url_path="overview"),
+                 strategies=st.Page(page_strategies, title="Strategies", url_path="strategies"),
+                 accounts=st.Page(page_accounts, title="Accounts", url_path="accounts"),
+                 operations=st.Page(page_operations, title="Operations", url_path="operations"),
+                 research=st.Page(page_research, title="Research", url_path="research"),
+                 status=st.Page(page_status, title="Status", url_path="status"),
+                 notes=st.Page(page_notes, title="Notes", url_path="notes"))
+    pages = list(PAGES.values())
     st.navigation(pages, position="top").run()
     st.caption(f"quantfund · rendered {datetime.now(UTC):%Y-%m-%d %H:%M} UTC")
 
